@@ -1,0 +1,52 @@
+<resources>
+    <string name="app_name">AGV Forklift</string>
+    <string name="app_title">AGV FORKLIFT // CYBERNETIC OS</string>
+    <string name="status_connected">ONLINE</string>
+    <string name="status_disconnected">OFFLINE</string>
+    <string name="status_connecting">CONNECTING…</string>
+    
+    <!-- Mecanum Directions -->
+    <string name="btn_forward">▲ TIẾN</string>
+    <string name="btn_backward">▼ LÙI</string>
+    <string name="btn_strafe_left">◀ TRƯỢT T</string>
+    <string name="btn_strafe_right">TRƯỢT P ▶</string>
+    <string name="btn_rotate_left">↺ XOAY T</string>
+    <string name="btn_rotate_right">XOAY P ↻</string>
+    <string name="btn_diag_fl">◤ TIẾN-T</string>
+    <string name="btn_diag_fr">TIẾN-P ◥</string>
+    <string name="btn_diag_bl">◣ LÙI-T</string>
+    <string name="btn_diag_br">LÙI-P ◢</string>
+    <string name="btn_stop">DỪNG</string>
+    
+    <!-- Forklift -->
+    <string name="forklift_title">CƠ CẤU NÂNG HẠ (BTS7960)</string>
+    <string name="btn_fork_up">▲ NÂNG CÀNG</string>
+    <string name="btn_fork_down">▼ HẠ CÀNG</string>
+    <string name="fork_status_idle">TRẠNG THÁI: CHỜ</string>
+    <string name="fork_status_lifting">ĐANG NÂNG CÀNG…</string>
+    <string name="fork_status_lowering">ĐANG HẠ CÀNG…</string>
+
+    <!-- Modes -->
+    <string name="mode_title">CHẾ ĐỘ HOẠT ĐỘNG</string>
+    <string name="mode_manual">🎮 LÁI THỦ CÔNG</string>
+    <string name="mode_auto_line">⚡ TỰ ĐỘNG DÒ LINE</string>
+
+    <!-- Line Mission -->
+    <string name="line_mission_title">🎯 HÀNH TRÌNH DÒ LINE TỰ ĐỘNG</string>
+    <string name="btn_line_start">▶ BẮT ĐẦU DÒ LINE</string>
+    <string name="btn_line_stop">⏹ DỪNG DÒ LINE</string>
+
+    <!-- Speed & Aux -->
+    <string name="speed_title">ĐIỀU KHIỂN TỐC ĐỘ XE</string>
+    <string name="btn_horn">🔊 CÒI HÚ</string>
+    <string name="btn_light">💡 ĐÈN PHA</string>
+    <string name="btn_emergency_stop">🚨 DỪNG KHẨN CẤP</string>
+
+    <!-- Settings Dialog -->
+    <string name="settings_title">Cài đặt kết nối Wi-Fi ESP32</string>
+    <string name="ip_hint">Địa chỉ IP (vd: 192.168.4.1)</string>
+    <string name="port_hint">Cổng Port (vd: 80)</string>
+    <string name="btn_save">LƯU CÀI ĐẶT</string>
+    <string name="btn_cancel">HỦY</string>
+    <string name="btn_test_conn">KIỂM TRA KẾT NỐI</string>
+</resources>

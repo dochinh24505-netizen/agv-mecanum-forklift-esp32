@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    
+    <!-- CYBERPUNK 2077 // FUTURISTIC NEON PALETTE -->
+    <color name="cyber_bg_dark">#070A0F</color>
+    <color name="cyber_bg_panel">#0B101B</color>
+    <color name="cyber_bg_card">#101726</color>
+    <color name="cyber_border_dark">#1E293B</color>
+    <color name="cyber_border_glow">#00F0FF</color>
+    
+    <!-- Cyber Neon Accents -->
+    <color name="neon_cyan">#00F0FF</color>
+    <color name="neon_cyan_glow">#3300F0FF</color>
+    <color name="neon_cyan_dark">#05233A</color>
+    
+    <color name="neon_purple">#BD00FF</color>
+    <color name="neon_magenta">#E040FB</color>
+    <color name="neon_purple_dark">#2B0B47</color>
+    <color name="neon_purple_glow">#33BD00FF</color>
+    
+    <color name="neon_green">#00FF9D</color>
+    <color name="neon_green_dark">#063321</color>
+    
+    <color name="neon_yellow">#FFE600</color>
+    <color name="neon_amber">#FFB800</color>
+    <color name="neon_amber_dark">#3D2B03</color>
+    
+    <color name="neon_red">#FF0055</color>
+    <color name="neon_crimson_dark">#400615</color>
+    <color name="neon_red_glow">#44FF0055</color>
+
+    <!-- Typography -->
+    <color name="text_cyber_primary">#F1F5F9</color>
+    <color name="text_cyber_secondary">#94A3B8</color>
+    <color name="text_cyber_muted">#475569</color>
+    <color name="text_cyber_cyan">#00F0FF</color>
+    <color name="text_cyber_purple">#E040FB</color>
+    <color name="text_cyber_green">#00FF9D</color>
+    <color name="text_cyber_yellow">#FFE600</color>
+
+    <!-- Legacy mapped colors for compatibility -->
+    <color name="bg_main">#070A0F</color>
+    <color name="panel_bg">#0B101B</color>
+    <color name="panel_border">#1E293B</color>
+    <color name="panel_header_bg">#111827</color>
+    <color name="text_primary">#F1F5F9</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="text_muted">#475569</color>
+    
+    <color name="mecanum_btn_bg">#0D1B2A</color>
+    <color name="mecanum_btn_border">#00F0FF</color>
+    <color name="mecanum_btn_pressed">#005F73</color>
+    <color name="mecanum_text">#00F0FF</color>
+
+    <color name="fork_lift_bg">#23083B</color>
+    <color name="fork_lift_border">#BD00FF</color>
+    <color name="fork_lift_pressed">#6A0DAD</color>
+    <color name="fork_lift_text">#E040FB</color>
+
+    <color name="fork_lower_bg">#2D1338</color>
+    <color name="fork_lower_border">#FF007F</color>
+    <color name="fork_lower_pressed">#880E4F</color>
+    <color name="fork_lower_text">#FF4081</color>
+
+    <color name="stop_btn_bg">#3B0D19</color>
+    <color name="stop_btn_border">#FF0055</color>
+    <color name="stop_btn_pressed">#880E28</color>
+    <color name="stop_btn_text">#FF3366</color>
+    
+    <color name="emergency_btn_bg">#D32F2F</color>
+    <color name="emergency_btn_border">#FF1744</color>
+    <color name="emergency_btn_pressed">#7F0000</color>
+
+    <color name="auto_btn_bg">#063321</color>
+    <color name="auto_btn_border">#00FF9D</color>
+    <color name="auto_btn_pressed">#006B43</color>
+    <color name="auto_text">#00FF9D</color>
+
+    <color name="horn_btn_bg">#3D2B03</color>
+    <color name="horn_btn_border">#FFE600</color>
+    <color name="light_btn_bg">#181533</color>
+    <color name="light_btn_border">#7C3AED</color>
+    
+    <color name="status_connected">#00FF9D</color>
+    <color name="status_disconnected">#FF0055</color>
+    <color name="status_busy">#FFE600</color>
+</resources>

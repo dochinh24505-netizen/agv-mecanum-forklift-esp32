@@ -1,0 +1,23 @@
+# PlatformIO / VS Code
+.pio/
+.vscode/
+*.bin
+*.elf
+
+# Android Studio / Gradle
+android-app/.gradle/
+android-app/.idea/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+*.iml
+*.keystore
+*.jks
+
+# OS & Temp files
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*.docx
+*.tmp
+*.log

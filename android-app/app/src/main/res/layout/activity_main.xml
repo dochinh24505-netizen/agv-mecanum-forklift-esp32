@@ -1,0 +1,1609 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/cyber_bg_dark"
+    android:orientation="vertical"
+    android:padding="4dp"
+    tools:context=".MainActivity">
+
+    <!-- ===================================================================== -->
+    <!-- 1. TOP BAR: TỔNG QUAN, KẾT NỐI, RADAR & BỘ CHUYỂN 3 MÀN HÌNH          -->
+    <!-- ===================================================================== -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="3dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="⚡ AGV CYBER-OS 5.0"
+            android:textColor="@color/neon_cyan"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <!-- IP / Status Badge -->
+        <LinearLayout
+            android:id="@+id/layoutConnectionStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/status_badge"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
+
+            <View
+                android:id="@+id/viewStatusDot"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:background="@color/status_disconnected" />
+
+            <TextView
+                android:id="@+id/tvIpAddress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="192.168.4.1"
+                android:textColor="@color/text_cyber_primary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvStatusText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="@string/status_disconnected"
+                android:textColor="@color/status_disconnected"
+                android:textSize="10sp" />
+        </LinearLayout>
+
+        <!-- Radar Distance Mini HUD -->
+        <TextView
+            android:id="@+id/tvRadarDistance"
+            android:layout_width="wrap_content"
+            android:layout_height="28dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/status_badge"
+            android:gravity="center_vertical"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:text="📡 RADAR: -- CM"
+            android:textColor="@color/neon_green"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <!-- 3 Nút chuyển chế độ (Lái Tay / Màn Hình Dò Line Mới / Nâng Hạ) -->
+        <Button
+            android:id="@+id/btnTabCruise"
+            style="@style/CyberButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/btn_tab_cyber_cruise"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="🎮 LÁI TAY"
+            android:textColor="@color/neon_cyan"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnTabLine"
+            style="@style/CyberButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/btn_tag_unselected"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="⚡ DÒ LINE 5 MẮT"
+            android:textColor="@color/neon_green"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnTabForklift"
+            style="@style/CyberButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/btn_tag_unselected"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:text="🏗️ NÂNG HẠ"
+            android:textColor="@color/text_cyber_secondary"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <!-- Dừng khẩn cấp -->
+        <Button
+            android:id="@+id/btnEmergencyStop"
+            style="@style/CyberButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/btn_emergency"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="🚨 DỪNG KHẨN"
+            android:textColor="@color/white"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- ===================================================================== -->
+    <!-- 2. THÂN GIAO DIỆN (3 MÀN HÌNH: LÁI TAY / DÒ LINE MỚI / NÂNG HẠ)       -->
+    <!-- ===================================================================== -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <!-- ================================================================= -->
+        <!-- VIEW 1: CRUISE LÁI TAY (ĐẦU LÀ CẢM BIẾN SIÊU ÂM + DÒ LINE)        -->
+        <!-- ================================================================= -->
+        <LinearLayout
+            android:id="@+id/layoutCruiseView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:visibility="visible">
+
+            <!-- CỘT 1: CỤM PHÍM BÁNH MECANUM -->
+            <LinearLayout
+                android:id="@+id/panelMecanum"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1.05"
+                android:background="@drawable/panel_cyber_border"
+                android:orientation="vertical"
+                android:padding="4dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="⬆️ ĐẦU: CẢM BIẾN // ⬇️ ĐUÔI: FOMEX"
+                    android:textColor="@color/neon_cyan"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <!-- Grid 3x3 -->
+                <GridLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="2dp"
+                    android:layout_weight="1"
+                    android:columnCount="3"
+                    android:rowCount="3">
+
+                    <Button
+                        android:id="@+id/btnDiagFL"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="↖ TIẾN-T"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnForward"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_cyber_fwd"
+                        android:text="⬆ TIẾN"
+                        android:textColor="@color/neon_green"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnDiagFR"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="TIẾN-P ↗"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnStrafeLeft"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="◀ TRƯỢT-T"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnStopMove"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_stop"
+                        android:text="🛑 DỪNG"
+                        android:textColor="@color/neon_red"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnStrafeRight"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="TRƯỢT-P ▶"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnDiagBL"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="↙ LÙI-T"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnBackward"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_cyber_back"
+                        android:text="⬇ LÙI"
+                        android:textColor="@color/neon_red"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnDiagBR"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="LÙI-P ↘"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </GridLayout>
+
+                <!-- 2 Nút xoay tại chỗ -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnRotateLeft"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="34dp"
+                        android:layout_marginEnd="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="↺ XOAY TRÁI"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnRotateRight"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="XOAY PHẢI ↻"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- CỘT 2: TỐC ĐỘ, CÂN BẰNG TRIM & NÚT CHUYỂN MÀN HÌNH DÒ LINE -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1.15"
+                android:background="@drawable/panel_cyber_border"
+                android:orientation="vertical"
+                android:padding="5dp">
+
+                <!-- 2 Chế độ Lái tay / Mở màn hình Dò line -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnModeManual"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_mode_manual"
+                        android:text="🎮 LÁI TAY"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnModeAutoLine"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_mode_auto"
+                        android:text="⚡ DÒ LINE"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Hiển thị Tốc độ -->
+                <TextView
+                    android:id="@+id/tvSpeedDisplay"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="TỐC ĐỘ: 70% (PWM 185 - TIÊU CHUẨN)"
+                    android:textColor="@color/neon_amber"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <!-- Mốc tốc độ -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnSpeedDown"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="-"
+                        android:textColor="@color/neon_cyan"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnSpeedSlow"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="🐢 40% CHẬM"
+                        android:textColor="@color/text_cyber_primary"
+                        android:textSize="9sp" />
+
+                    <Button
+                        android:id="@+id/btnSpeedMedium"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_selected"
+                        android:text="🚗 70% VỪA"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnSpeedFast"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="🚀 100% NHANH"
+                        android:textColor="@color/neon_amber"
+                        android:textSize="9sp" />
+
+                    <Button
+                        android:id="@+id/btnSpeedUp"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="2dp"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="+"
+                        android:textColor="@color/neon_cyan"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <SeekBar
+                    android:id="@+id/sbSpeed"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:max="100"
+                    android:progress="70" />
+
+                <!-- Cân bằng vi sai Trim -->
+                <TextView
+                    android:id="@+id/tvTrimStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center"
+                    android:text="⚖️ CÂN BẰNG LÁI: BÁNH TRÁI 88% | PHẢI 100%"
+                    android:textColor="@color/text_cyber_secondary"
+                    android:textSize="9sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnTrimLessLeft"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="◀ 82% BÙ"
+                        android:textColor="@color/text_cyber_primary"
+                        android:textSize="9sp" />
+
+                    <Button
+                        android:id="@+id/btnTrimDefault"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_selected"
+                        android:text="88% (CHUẨN)"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnTrimEqual"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="100% ĐỀU"
+                        android:textColor="@color/text_cyber_primary"
+                        android:textSize="9sp" />
+                </LinearLayout>
+
+                <!-- Khung mở nhanh màn hình cài đặt chương trình Dò Line -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/status_badge"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="6dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="🎯 CHƯƠNG TRÌNH DÒ LINE 5 MẮT &amp; NÉ VẬT CẢN"
+                        android:textColor="@color/neon_green"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvLineMissionStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:gravity="center"
+                        android:text="S1(D34) - S2(D35) - S3(D21) - S4(D22) - S5(D23)"
+                        android:textColor="@color/text_cyber_secondary"
+                        android:textSize="8.5sp" />
+
+                    <Button
+                        android:id="@+id/btnOpenLineScreenCard"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/btn_line_start"
+                        android:text="⚡ MỞ MÀN HÌNH CÀI ĐẶT DÒ LINE"
+                        android:textColor="@color/white"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- CỘT 3: RADAR SIÊU ÂM + SERVO D15 & TERMINAL LỚN (ĐÃ BỎ CÒI & ĐÈN) -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.45"
+                android:background="@drawable/panel_cyber_border"
+                android:orientation="vertical"
+                android:padding="5dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="📡 RADAR QUÉT GÓC // SERVO D15"
+                    android:textColor="@color/neon_green"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+
+                <!-- Khung hiển thị khoảng cách lớn & 3 hướng -->
+                <LinearLayout
+                    android:id="@+id/cardRadarDisplay"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:background="@drawable/status_badge"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="3dp">
+
+                    <TextView
+                        android:id="@+id/tvBigDistance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="-- CM"
+                        android:textColor="@color/neon_green"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+
+                    <!-- Hàng hiển thị khoảng cách 2 bên Trái / Phải do Servo quét -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvRadarLeft"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="⬅️ T: --"
+                            android:textColor="@color/neon_cyan"
+                            android:textSize="8.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvRadarRight"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="➡️ P: --"
+                            android:textColor="@color/neon_cyan"
+                            android:textSize="8.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvRadarSafetyText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="⚪ Cảm biến HC-SR04 sẵn sàng"
+                        android:textColor="@color/text_cyber_secondary"
+                        android:textSize="7.5sp" />
+                </LinearLayout>
+
+                <!-- Cụm nút điều khiển Servo quét góc -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnServoLeft"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="⬅ 135°"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="8.5sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnServoCenter"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_selected"
+                        android:text="⬆ 90°"
+                        android:textColor="@color/neon_green"
+                        android:textSize="8.5sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnServoRight"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="45° ➡"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="8.5sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnServoScan"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1.2"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="🔄 QUÉT"
+                        android:textColor="@color/neon_amber"
+                        android:textSize="8.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- TERMINAL CONSOLE // BẢNG NHẬT KÝ HOẠT ĐỘNG TO, RÕ RÀNG -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/console_bg"
+                    android:orientation="vertical"
+                    android:padding="5dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="📟 TERMINAL HOẠT ĐỘNG"
+                            android:textColor="@color/neon_green"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnClearTerminal"
+                            style="@style/CyberButtonStyle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="18dp"
+                            android:background="@drawable/btn_tag_unselected"
+                            android:paddingStart="8dp"
+                            android:paddingEnd="8dp"
+                            android:text="XÓA"
+                            android:textColor="@color/text_cyber_secondary"
+                            android:textSize="8sp" />
+                    </LinearLayout>
+
+                    <ScrollView
+                        android:id="@+id/scrollConsole"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:layout_marginTop="3dp"
+                        android:fillViewport="true"
+                        android:scrollbars="vertical">
+
+                        <TextView
+                            android:id="@+id/tvConsoleLog"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:lineSpacingExtra="2dp"
+                            android:text="> [HỆ THỐNG] KHỞI ĐỘNG CYBER-OS 5.0...\n> [DÒ LINE 5 MẮT + NÉ VẬT CẢN] ĐÃ SẴN SÀNG!\n"
+                            android:textColor="@color/neon_green"
+                            android:textSize="9.5sp" />
+                    </ScrollView>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 2 (MÀN HÌNH MỚI): CHẾ ĐỘ DÒ LINE TỰ HÀNH 5 MẮT & NÉ VẬT CẢN  -->
+        <!-- ================================================================= -->
+        <LinearLayout
+            android:id="@+id/layoutLineView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <!-- CỘT TRÁI: CÀI ĐẶT CHƯƠNG TRÌNH TRƯỚC KHI DÒ LINE -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="4dp"
+                android:layout_weight="1.15"
+                android:background="@drawable/panel_cyber_border"
+                android:orientation="vertical"
+                android:padding="6dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="⚙️ CÀI ĐẶT CHƯƠNG TRÌNH TRƯỚC KHI DÒ LINE"
+                    android:textColor="@color/neon_cyan"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:background="@drawable/status_badge"
+                    android:gravity="center"
+                    android:padding="3dp"
+                    android:text="⬆️ ĐẦU DÒ LINE = ĐẦU CẢM BIẾN HC-SR04 &amp; 5 MẮT TCRT5000L"
+                    android:textColor="@color/neon_green"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold" />
+
+                <!-- 1. NHẬP SỐ MÉT HÀNH TRÌNH TÙY CHỌN (1M -> VÔ HẠN) -->
+                <TextView
+                    android:id="@+id/tvLineSelectedDist"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:text="📏 KHOẢNG CÁCH HÀNH TRÌNH: ∞ VÔ HẠN (CHẠY LIÊN TỤC)"
+                    android:textColor="@color/neon_amber"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+
+                <!-- Ô nhập số mét đường đi tùy ý -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/etCustomMeters"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_weight="1.4"
+                        android:background="@drawable/status_badge"
+                        android:gravity="center"
+                        android:hint="Nhập số mét (VD: 1.5, 3, 8...)"
+                        android:imeOptions="actionDone"
+                        android:inputType="numberDecimal"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:singleLine="true"
+                        android:textColor="@color/neon_cyan"
+                        android:textColorHint="@color/text_cyber_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnApplyCustomMeters"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tab_cyber_cruise"
+                        android:text="✔ ĐẶT SỐ MÉT"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Các nút chọn nhanh khoảng cách 1M, 2M, 3M, 5M, 10M, VÔ HẠN -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnDist1m"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="1M"
+                        android:textColor="@color/text_cyber_primary"
+                        android:textSize="9sp" />
+
+                    <Button
+                        android:id="@+id/btnDist2m"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="2M"
+                        android:textColor="@color/text_cyber_primary"
+                        android:textSize="9sp" />
+
+                    <Button
+                        android:id="@+id/btnDist3m"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="3M"
+                        android:textColor="@color/text_cyber_primary"
+                        android:textSize="9sp" />
+
+                    <Button
+                        android:id="@+id/btnDist5m"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="5M"
+                        android:textColor="@color/text_cyber_primary"
+                        android:textSize="9sp" />
+
+                    <Button
+                        android:id="@+id/btnDist10m"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="10M"
+                        android:textColor="@color/text_cyber_primary"
+                        android:textSize="9sp" />
+
+                    <Button
+                        android:id="@+id/btnDistInf"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1.35"
+                        android:background="@drawable/btn_tag_selected"
+                        android:text="∞ VÔ HẠN"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 2. CÀI ĐẶT TỐC ĐỘ XE KHI DÒ LINE -->
+                <TextView
+                    android:id="@+id/tvLineSpeedDisplay"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="🚀 TỐC ĐỘ XE DÒ LINE: 55% (PWM 160 - BÁM LINE CHUẨN)"
+                    android:textColor="@color/neon_green"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnLineSpdSlow"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="🐢 40% CHẬM"
+                        android:textColor="@color/text_cyber_primary"
+                        android:textSize="8.5sp" />
+
+                    <Button
+                        android:id="@+id/btnLineSpdStd"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_selected"
+                        android:text="🎯 55% CHUẨN"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="8.5sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnLineSpdMed"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="🚗 70% VỪA"
+                        android:textColor="@color/text_cyber_primary"
+                        android:textSize="8.5sp" />
+
+                    <Button
+                        android:id="@+id/btnLineSpdFast"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="🚀 85% NHANH"
+                        android:textColor="@color/neon_amber"
+                        android:textSize="8.5sp" />
+                </LinearLayout>
+
+                <SeekBar
+                    android:id="@+id/sbLineSpeed"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:max="100"
+                    android:progress="55" />
+
+                <!-- 3. CẤU HÌNH MỨC LOGIC MẮT LINE & CHẾ ĐỘ NÉ VẬT CẢN <=25CM -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="🔧 CẤU HÌNH MẮT ĐỌC TCRT5000L &amp; NÉ VẬT CẢN (&lt;= 25CM):"
+                    android:textColor="@color/text_cyber_secondary"
+                    android:textSize="8.5sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnPolLow"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_selected"
+                        android:text="ĐEN = LOW (0)"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="8sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnPolHigh"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="ĐEN = HIGH (1)"
+                        android:textColor="@color/text_cyber_primary"
+                        android:textSize="8sp" />
+
+                    <Button
+                        android:id="@+id/btnPolAuto"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="0.9"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="TỰ ĐỘNG"
+                        android:textColor="@color/text_cyber_primary"
+                        android:textSize="8sp" />
+
+                    <Button
+                        android:id="@+id/btnInvertLineSteer"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:text="🔄 ĐẢO LÁI T/P"
+                        android:textColor="@color/neon_amber"
+                        android:textSize="8sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <!-- Nút Quay về màn hình lái tay -->
+                <Button
+                    android:id="@+id/btnBackFromLine"
+                    style="@style/CyberButtonStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="32dp"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/btn_tab_cyber_cruise"
+                    android:text="🔙 QUAY VỀ MÀN HÌNH LÁI TAY"
+                    android:textColor="@color/neon_cyan"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- CỘT PHẢI: MÔ PHỎNG 5 MẮT LINE TRỰC TIẾP, RADAR NÉ VẬT CẢN & NÚT CHẠY -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.25"
+                android:background="@drawable/panel_cyber_border"
+                android:orientation="vertical"
+                android:padding="6dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="👁️ TRẠNG THÁI 5 MẮT LINE (LUÔN CĂN MẮT S3 Ở GIỮA)"
+                    android:textColor="@color/neon_green"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+
+                <!-- 5 Ô ĐÈN MẮT CẢM BIẾN TCRT5000L (S1..S5) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvEyeS1"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:gravity="center"
+                        android:text="S1 (D34)\nTRÁI NGOÀI\n○"
+                        android:textColor="@color/text_cyber_secondary"
+                        android:textSize="8sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvEyeS2"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:gravity="center"
+                        android:text="S2 (D35)\nTRÁI GIỮA\n○"
+                        android:textColor="@color/text_cyber_secondary"
+                        android:textSize="8sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvEyeS3"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="2dp"
+                        android:layout_weight="1.15"
+                        android:background="@drawable/btn_tag_selected"
+                        android:gravity="center"
+                        android:text="🎯 S3 (D21)\nTÂM GIỮA\n▲"
+                        android:textColor="@color/neon_green"
+                        android:textSize="8.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvEyeS4"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:gravity="center"
+                        android:text="S4 (D22)\nPHẢI GIỮA\n○"
+                        android:textColor="@color/text_cyber_secondary"
+                        android:textSize="8sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvEyeS5"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:gravity="center"
+                        android:text="S5 (D23)\nPHẢI NGOÀI\n○"
+                        android:textColor="@color/text_cyber_secondary"
+                        android:textSize="8sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Dòng báo hướng căn chỉnh bánh xe bám line -->
+                <TextView
+                    android:id="@+id/tvLineCenteringStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/status_badge"
+                    android:gravity="center"
+                    android:padding="4dp"
+                    android:text="🎯 CĂN TÂM LINE: Đặt mắt giữa S3 (D21) lên vạch đen"
+                    android:textColor="@color/neon_cyan"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+
+                <!-- Khung giám sát Radar né vật cản <= 25cm & Tiến độ mét -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/status_badge"
+                    android:orientation="vertical"
+                    android:padding="5dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvLineRadarFront"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="📡 VẬT CẢN TRƯỚC: -- CM"
+                            android:textColor="@color/neon_green"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvLineRadarLeftRight"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="⬅ T: -- | P: -- ➡"
+                            android:textColor="@color/neon_cyan"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvLineDistanceProgress"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="📏 HÀNH TRÌNH ĐÃ ĐI: 0.00 MÉT / MỤC TIÊU: ∞ VÔ HẠN"
+                        android:textColor="@color/neon_amber"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvLineScreenStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="ℹ️ Khi gặp vật cản &lt;=25cm: Xe tự dừng -&gt; Lùi nhẹ -&gt; Servo quay Phải/Trái tìm đường trống -&gt; Vượt qua rồi quay lại line!"
+                        android:textColor="@color/text_cyber_secondary"
+                        android:textSize="8.5sp" />
+                </LinearLayout>
+
+                <!-- 2 NÚT CHẠY / DỪNG CHƯƠNG TRÌNH DÒ LINE KHỔNG LỒ -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_weight="1"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnLineStart"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1.2"
+                        android:background="@drawable/btn_line_start"
+                        android:text="▶\nBẮT ĐẦU CHẠY\nDÒ LINE TỰ HÀNH"
+                        android:textColor="@color/white"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnLineStop"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_line_stop"
+                        android:text="⏹\nDỪNG DÒ LINE\nNGAY LẬP TỨC"
+                        android:textColor="@color/white"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ================================================================= -->
+        <!-- VIEW 3: CHẾ ĐỘ NÂNG HẠ (ĐẦU LÀ CỘT NÂNG FOMEX ĐỂ XỎ CÀNG)         -->
+        <!-- ================================================================= -->
+        <LinearLayout
+            android:id="@+id/layoutForkliftView"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <!-- CỘT 1: CỤM VI CHỈNH TIẾN/LÙI XỎ CÀNG VÀO PALLET -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1.0"
+                android:background="@drawable/panel_cyber_border"
+                android:orientation="vertical"
+                android:padding="4dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="⬆️ TIẾN ĐÂM VÀO PALLET // ⬇️ LÙI RÚT CÀNG"
+                    android:textColor="@color/neon_purple"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <!-- Badge khóa tốc độ rùa -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:background="@drawable/status_badge"
+                    android:gravity="center"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="2dp"
+                    android:text="🐢 TỐC ĐỘ: KHÓA AN TOÀN (CHỐNG GÃY FOMEX)"
+                    android:textColor="@color/neon_amber"
+                    android:textSize="8sp"
+                    android:textStyle="bold" />
+
+                <!-- Grid 3x3 -->
+                <GridLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="2dp"
+                    android:layout_weight="1"
+                    android:columnCount="3"
+                    android:rowCount="3">
+
+                    <Button
+                        android:id="@+id/btnForkDiagFL"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="↖ Xỏ-T"
+                        android:textColor="@color/neon_purple"
+                        android:textSize="10sp" />
+
+                    <Button
+                        android:id="@+id/btnForkForward"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_cyber_fwd"
+                        android:text="⬆ XỎ CÀNG"
+                        android:textColor="@color/neon_green"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnForkDiagFR"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="Xỏ-P ↗"
+                        android:textColor="@color/neon_purple"
+                        android:textSize="10sp" />
+
+                    <Button
+                        android:id="@+id/btnForkStrafeLeft"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="◀ RÊ TRÁI"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnForkStopMove"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_stop"
+                        android:text="🛑 DỪNG"
+                        android:textColor="@color/neon_red"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnForkStrafeRight"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="RÊ PHẢI ▶"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnForkDiagBL"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="↙ Rút-T"
+                        android:textColor="@color/neon_purple"
+                        android:textSize="10sp" />
+
+                    <Button
+                        android:id="@+id/btnForkBackward"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_cyber_back"
+                        android:text="⬇ RÚT CÀNG"
+                        android:textColor="@color/neon_red"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnForkDiagBR"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_rowWeight="1"
+                        android:layout_columnWeight="1"
+                        android:layout_margin="2dp"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="Rút-P ↘"
+                        android:textColor="@color/neon_purple"
+                        android:textSize="10sp" />
+                </GridLayout>
+
+                <!-- 2 Nút xoay căn góc pallet -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnForkRotateLeft"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="↺ CĂN TRÁI"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnForkRotateRight"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="2dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_mecanum"
+                        android:text="CĂN PHẢI ↻"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- CỘT 2: BỘ ĐIỀU KHIỂN NÂNG HẠ BTS7960 KHỔNG LỒ (ĐÃ BỎ CÒI & ĐÈN) -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.2"
+                android:background="@drawable/panel_cyber_border"
+                android:orientation="vertical"
+                android:padding="6dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="🏗️ CƠ CẤU NÂNG HẠ HÀNG (BTS7960)"
+                    android:textColor="@color/neon_purple"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <!-- Trạng thái Càng nâng -->
+                <TextView
+                    android:id="@+id/tvForkStatusMaster"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:background="@drawable/status_badge"
+                    android:gravity="center"
+                    android:paddingTop="3dp"
+                    android:paddingBottom="3dp"
+                    android:text="TRẠNG THÁI: SẴN SÀNG (RPWM D18 / LPWM D19)"
+                    android:textColor="@color/neon_green"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <!-- 2 NÚT NÂNG / HẠ CỰC ĐẠI -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="6dp"
+                    android:layout_weight="1"
+                    android:orientation="horizontal">
+
+                    <!-- NÚT NÂNG CÀNG (UP) -->
+                    <Button
+                        android:id="@+id/btnMasterForkUp"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_cyber_fomex_up"
+                        android:text="▲\n\nNÂNG CÀNG\n(LIFT UP - D18)"
+                        android:textColor="@color/white"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <!-- NÚT HẠ CÀNG (DOWN) -->
+                    <Button
+                        android:id="@+id/btnMasterForkDown"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_cyber_fomex_down"
+                        android:text="▼\n\nHẠ CÀNG\n(LOWER - D19)"
+                        android:textColor="@color/white"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Nút quay lại Cruise Mode -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnReturnCruise"
+                        style="@style/CyberButtonStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="34dp"
+                        android:background="@drawable/btn_tab_cyber_cruise"
+                        android:text="🚀 VỀ CHẾ ĐỘ DI CHUYỂN &amp; DÒ LINE"
+                        android:textColor="@color/neon_cyan"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

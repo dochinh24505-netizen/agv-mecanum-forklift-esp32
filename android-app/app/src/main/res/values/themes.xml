@@ -1,0 +1,21 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.AGVForkliftController" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/neon_cyan</item>
+        <item name="colorPrimaryDark">@color/cyber_bg_dark</item>
+        <item name="colorAccent">@color/neon_cyan</item>
+        <item name="android:statusBarColor">@color/cyber_bg_dark</item>
+        <item name="android:navigationBarColor">@color/cyber_bg_dark</item>
+        <item name="android:windowBackground">@color/cyber_bg_dark</item>
+        <item name="buttonStyle">@style/CyberButtonStyle</item>
+    </style>
+
+    <style name="CyberButtonStyle" parent="Widget.AppCompat.Button">
+        <item name="android:minHeight">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:insetLeft">0dp</item>
+        <item name="android:insetRight">0dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+</resources>
