@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/images/app_logo.png" alt="AGV Mecanum Forklift App Logo" width="120">
+
 # 🤖 AGV Mecanum Forklift – ESP32 Autonomous Warehouse Robot
 
 ### *Thiết kế và xây dựng xe tự hành vận chuyển hàng sử dụng ESP32 và điều khiển qua ứng dụng điện thoại*
