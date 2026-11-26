@@ -6,15 +6,15 @@
 
 [![Platform](https://img.shields.io/badge/MCU-ESP32%20DevKit%20V1%20(38--Pin)-0078D7?style=for-the-badge&logo=espressif&logoColor=white)](https://www.espressif.com/)
 [![Framework](https://img.shields.io/badge/Firmware-Arduino%20%7C%20PlatformIO-00979D?style=for-the-badge&logo=platformio&logoColor=white)](firmware/)
-[![Android](https://img.shields.io/badge/App-Android%20Java%20(CYBER--OS%205.0)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](android-app/)
+[![Android](https://img.shields.io/badge/App-Android%20Java%20(V10.0)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](android-app/)
 [![Wi-Fi](https://img.shields.io/badge/Control-Wi--Fi%20SoftAP%20HTTP%2FJSON-6D28D9?style=for-the-badge&logo=wifi&logoColor=white)](#5-giao-thức-điều-khiển-http-rest-api)
 [![License](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
 
-**Đồ án 2 – Khoa Điện tử – Trường Đại học Kinh tế – Kỹ thuật Công nghiệp (UNETI)**  
+**Đồ án 2 – Khoa Điện tử và Kỹ thuật máy tính – Trường Đại học Kinh tế – Kỹ thuật Công nghiệp (UNETI)**  
 *Lớp: DHDT17A1HN | Năm học: 2026*
 
-[📥 Tải Ứng dụng Android (APK)](releases/AGVForkliftController_V5.0_DoLine5Mat_NeVatCan.apk) ·
-[📄 Đọc Báo cáo Hoàn chỉnh (.docx)](docs/Bao_Cao_Do_An_2_Hoan_Chinh.docx) ·
+[📥 Tải Ứng dụng Android (APK V10.0)](releases/AGVForkliftController_V10.0_Hang.apk) ·
+[📄 Báo cáo Đồ án 2 Nhóm 2 (.docx)](docs/Bao_Cao_Do_An_2_Nhom_2.docx) ·
 [🔌 Sơ đồ đấu nối phần cứng](hardware/WIRING_GUIDE.md) ·
 [💻 Mã nguồn ESP32](firmware/platformio/src/main.cpp)
 
@@ -24,15 +24,15 @@
 
 ## 📌 1. Tổng quan dự án
 
-**AGV Mecanum Forklift** là nguyên mẫu xe nâng tự hành vận chuyển hàng hóa (Automated Guided Vehicle) sử dụng vi điều khiển trung tâm **ESP32 DevKit V1 (38 chân)**, kết hợp khung gầm **4 bánh đa hướng Mecanum**, **thanh cảm biến bám vạch hồng ngoại 5 mắt TCRT5000L**, **cụm Radar siêu âm HC-SR04 xoay 3 hướng bằng Servo SG90**, **cơ cấu trục vít me T8 nâng hạ tự hãm (JGY-370 + BTS7960 43A)** và **ứng dụng điều khiển Android (CYBER-OS 5.0)** kết nối qua Wi-Fi SoftAP.
+**AGV Mecanum Forklift** là nguyên mẫu xe nâng tự hành vận chuyển hàng hóa sử dụng vi điều khiển **ESP32 DevKit V1 (38 chân)** đặt trên khung hợp kim nhôm, kết hợp **bốn bánh đa hướng Mecanum**, **thanh cảm biến bám vạch hồng ngoại năm mắt TCRT5000L**, **cụm Radar siêu âm HC-SR04 gắn trên động cơ Servo MG90S**, **cơ cấu nâng hạ trục vít me T8 qua khớp nối Cardan** (động cơ tự hãm **Aslong JGY-370** + mạch công suất **BTS7960 43A**), và **ứng dụng điều khiển Android** kết nối trực tiếp qua Wi-Fi SoftAP.
 
-### ✨ Tính năng kỹ thuật nổi bật
-- **Di chuyển đa hướng 10 chế độ (4 bánh Mecanum):** Tiến, lùi, trượt ngang trái/phải, đi chéo 45° và xoay tâm tại chỗ giúp xe xoay xở linh hoạt trong các lối đi kho hẹp.
-- **Tự động bám vạch băng dính đen 5 mắt (`TCRT5000L`):** Lấy mẫu siêu nhanh chu kỳ `6 ms`, tự động nhận diện cực tính băng dính đen (nhóm thiểu số 1–2 mắt), khóa tâm vào mắt giữa `S3 (GPIO21)`, tự xoay phục hồi mất vạch trong `750 ms` và hỗ trợ cài đặt hành trình theo mét (`1 m – vô hạn`).
-- **Radar siêu âm 3 hướng chống va chạm (`HC-SR04` + `Servo SG90`):** Quét liên tục chu kỳ `45 ms` (không có điểm mù gần `< 2 cm`); phanh dừng tức thời ở cự ly `≤ 28 cm`, xoay quét **Phải (30°) → Trái (150°) → Giữa (90°)**, chủ động lùi `300 ms` lấy góc rồi rẽ né sang bên trống (`> 34 cm`) và quay lại vạch, hoặc tự động lùi `650 ms` tìm lối thoát nếu bị bao quanh cả 3 phía.
-- **Cơ cấu nâng hạ trục vít me T8 tự hãm (`JGY-370` + `BTS7960 43A`):** Nâng tải `1,0 kg` cao `15 cm` trong `5,1 giây`, tự khóa tải cơ khí khi ngắt điện, hỗ trợ nhấn giữ, nhích bước `0,3 giây` và bảo vệ phần mềm tự ngắt sau `12 giây`.
-- **Giải thuật Eco-Power chống sụt áp BMS 3S:** Giới hạn xung `Max PWM = 190`, khởi động mềm (`RAMP_STEP_UP = 14`), trễ đảo chiều chống dòng ngược `85 ms`, khởi động so le 4 bánh `14 ms` và tự ngắt xung giữ Servo sau `360 ms`.
-- **Ứng dụng Android CYBER-OS 5.0 (Java):** 3 màn hình chuyên biệt (*Cruise lái tay & Radar*, *Cài đặt & Giám sát Dò line 5 mắt*, *Forklift nâng hạ*), độ trễ điều khiển `30 – 60 ms`, tự dừng an toàn khi mất sóng (`Watchdog Failsafe`) kèm giao diện Web UI dự phòng nhúng sẵn trên ESP32.
+### ✨ Tính năng kỹ thuật chính
+- **Di chuyển đa hướng 10 chế độ:** Tiến, lùi, trượt ngang trái/phải, đi chéo 4 hướng và xoay tại chỗ trên bốn bánh Mecanum góc con lăn `45°` dẫn động bởi hai mạch cầu H **L298N**, áp dụng ngưỡng sàn xung `PWM ≥ 120–135` để khắc phục sụt áp nội L298N cho xe nặng khoảng `3 kg`.
+- **Tự động bám vạch dẫn đường PID ba khâu (`TCRT5000L`):** Lấy mẫu cảm biến tần số `1.000 Hz` (lọc đa số 5 mẫu), điều khiển PID rời rạc ở chu kỳ `5 ms` (`200 Hz`, `Kp = 62`, `Ki = 5`, `Kd = 26`), tích hợp bộ lọc thông thấp chống nhiễu đạo hàm, chống bão hòa tích phân, hỗ trợ trượt ngang Mecanum khi lệch nhẹ và tự dừng khi hết vạch.
+- **Radar siêu âm né vật cản vòng cung (`HC-SR04` + `Servo MG90S`):** Đo siêu âm chu kỳ `45 ms` qua bộ lọc trung vị 3 mẫu; tự động phanh ở cự ly `≤ 28 cm`, xoay Servo quét **Phải `30°` → Trái `150°` → Giữa `90°`**, chọn hướng trống (`> 34 cm`) chạy quỹ đạo vòng cung né vật cản rồi tự bắt lại vạch đen.
+- **Cơ cấu nâng hạ trục vít me `T8` tự hãm (`JGY-370` + `BTS7960 43A`):** Đạt **tải trọng thực tế ổn định `0,7 kg`** trên chiều cao nâng `15 cm` trong `5,2 giây` (so với mục tiêu thiết kế ban đầu `1,0 kg`), khởi động mềm `PWM 135 → 238`, tự hãm cơ khí giữ tải khi ngắt điện và tự ngắt bảo vệ sau `18 giây`.
+- **Tách biệt nhánh nguồn động lực và điều khiển (Star-GND):** Dùng **hai bộ pin 3S** riêng biệt (mỗi bộ 3 cell `18650 – 2.600 mAh` + mạch bảo vệ `BMS 3S 20A`): bộ số 1 cấp riêng `+12 V` cho bốn bánh xe, bộ số 2 cấp **BTS7960** và mạch hạ áp **XL4016 (`5,00 VDC`)** nuôi khối điều khiển; đường âm `GND` nối chung tại một điểm chuẩn hình sao.
+- **Học và phát lại hành trình lưu Flash NVS (`Train Hybrid`) & App Android:** Lưu tối đa `3 Slot` (tối đa `50 bước/slot`) trong bộ nhớ Flash NVS ESP32; ứng dụng Android Java điều khiển qua HTTP với 6 cấp tốc độ (`20% – 100%`), nút dừng khẩn cấp `ESTOP` và cơ chế tự dừng khi mất kết nối.
 
 ---
 
@@ -48,7 +48,7 @@
   <img src="docs/images/Hinh_3_2_So_Do_Nguyen_Ly_Tin_Hieu.png" alt="Sơ đồ nguyên lý đấu nối ESP32 38 chân" width="92%">
 </p>
 
-### Sơ đồ phân phối nguồn động lực 12V, nguồn logic 5V/3,3V & tách nhánh GND
+### Sơ đồ tách nhánh nguồn động lực 12V, nguồn điều khiển 5V/3,3V & Mass hình sao
 <p align="center">
   <img src="docs/images/Hinh_3_3_So_Do_Nguyen_Ly_Nguon.png" alt="Sơ đồ phân phối nguồn 12V 5V 3.3V" width="90%">
 </p>
@@ -59,38 +59,39 @@
 
 | Module / Thiết bị | Chân trên Module | Chân ESP32 | Vai trò & Ghi chú kỹ thuật |
 | :--- | :--- | :---: | :--- |
-| **L298N #1 (Phía cột nâng)** | `IN1`, `IN2` / `IN3`, `IN4` | `GPIO13`, `12` / `GPIO27`, `14` | Bánh sau trái (`BL`) & sau phải (`BR`), giữ jumper `ENA/ENB`, PWM LEDC 1 kHz |
-| **L298N #2 (Phía đầu line)** | `IN1`, `IN2` / `IN3`, `IN4` | `GPIO26`, `25` / `GPIO33`, `32` | Bánh trước trái (`FL`) & trước phải (`FR`), giữ jumper `ENA/ENB`, PWM LEDC 1 kHz |
-| **BTS7960 43A (Nâng hạ)** | `RPWM`, `LPWM`, `R_EN/L_EN` | `GPIO18`, `GPIO19`, `3V3` | `GPIO18` nâng càng, `GPIO19` hạ càng; kéo động cơ tự hãm `JGY-370` + vít me `T8` |
-| **HC-SR04 (Siêu âm)** | `TRIG` / `ECHO` | `GPIO5` / `GPIO17` | `ECHO` bắt buộc qua cầu chia áp **`1,8 kΩ / 3,3 kΩ`** hạ từ `5V` xuống **`3,23V`** |
-| **Servo SG90 / MG90S** | `Signal` | `GPIO15` | PWM phần cứng `50 Hz` (16-bit, kênh 10), tự ngắt xung giữ sau `360 ms` |
+| **L298N #1 (Phía cột nâng)** | `IN1`, `IN2` / `IN3`, `IN4` | `GPIO13`, `12` / `GPIO27`, `14` | Bánh sau trái (`BL`) & sau phải (`BR`), giữ jumper `ENA/ENB`, PWM `1 kHz` |
+| **L298N #2 (Phía đầu line)** | `IN1`, `IN2` / `IN3`, `IN4` | `GPIO26`, `25` / `GPIO33`, `32` | Bánh trước trái (`FL`) & trước phải (`FR`), giữ jumper `ENA/ENB`, PWM `1 kHz` |
+| **BTS7960 43A (Nâng hạ)** | `RPWM`, `LPWM`, `R_EN/L_EN` | `GPIO18`, `GPIO19`, `3V3` | `GPIO18` nâng càng, `GPIO19` hạ càng; kéo trục vít me `T8` qua **JGY-370** |
+| **HC-SR04 (Siêu âm)** | `TRIG` / `ECHO` | `GPIO5` / `GPIO17` | `ECHO` qua cầu chia áp **`1 kΩ / 2 kΩ`** hạ từ `5 V` xuống **`~3,33 V`** |
+| **Servo MG90S (Radar)** | `Signal` | `GPIO15` | PWM phần cứng `50 Hz` (16-bit, kênh 10), tự ngắt xung giữ sau `360 ms` |
 | **TCRT5000L (5 mắt line)** | `OUT1` → `OUT5` | `GPIO34`, `35`, `21`, `22`, `23` | `S1` (trái ngoài) → `S3` (`GPIO21` khóa tâm) → `S5` (phải ngoài) |
+| **Còi cảnh báo & Đèn** | `Buzzer (+)` / `LED (+)` | `GPIO4` / `GPIO2` | Cảnh báo khi phanh vật cản và chiếu sáng |
 
-> Chi tiết cách hàn bo xanh 2 hàng rào cái `1×19`, phân tách nguồn động lực và cầu chia áp xem tại [hardware/WIRING_GUIDE.md](hardware/WIRING_GUIDE.md) và [hardware/pinout_esp32_38pin.csv](hardware/pinout_esp32_38pin.csv).
+> Chi tiết đấu nối và phân tách nhánh nguồn xem tại [hardware/WIRING_GUIDE.md](hardware/WIRING_GUIDE.md) và [hardware/pinout_esp32_38pin.csv](hardware/pinout_esp32_38pin.csv).
 
 ---
 
-## 🧠 4. Thuật toán cốt lõi & Giao diện điều khiển
+## 🧠 4. Lưu đồ thuật toán & Giao diện điều khiển
 
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/images/Hinh_3_5_Luu_Do_Do_Line_5_Mat.png" alt="Lưu đồ bám băng dính đen 5 mắt" width="100%">
-      <br><sub><b>Lưu đồ thuật toán bám vạch băng dính đen 5 mắt (TCRT5000L)</b></sub>
+      <img src="docs/images/Hinh_3_5_Luu_Do_Do_Line_5_Mat.png" alt="Lưu đồ bám vạch PID 5 mắt" width="100%">
+      <br><sub><b>Lưu đồ thuật toán bám vạch PID 3 khâu với 5 mắt TCRT5000L</b></sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/Hinh_3_6_Luu_Do_Radar_Ne_Vat_Can.png" alt="Lưu đồ Radar siêu âm quét 3 hướng" width="100%">
-      <br><sub><b>Lưu đồ Radar siêu âm 3 hướng & tự lùi khi bị bao quanh</b></sub>
+      <img src="docs/images/Hinh_3_6_Luu_Do_Radar_Ne_Vat_Can.png" alt="Lưu đồ Radar né vật cản vòng cung" width="100%">
+      <br><sub><b>Lưu đồ Radar siêu âm quét 3 hướng & né vật cản vòng cung</b></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/images/Hinh_3_8_Giao_Dien_App_Cruise.png" alt="Giao diện Android Cruise và Dò line" width="100%">
-      <br><sub><b>Ứng dụng Android CYBER-OS – Màn hình Di chuyển đa hướng & Radar</b></sub>
+      <img src="docs/images/Hinh_3_8_Giao_Dien_App_Cruise.png" alt="Giao diện Android Cruise" width="100%">
+      <br><sub><b>Ứng dụng Android – Chế độ lái đa hướng & giám sát Radar</b></sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/Hinh_3_9_Giao_Dien_App_Forklift.png" alt="Giao diện Android Forklift Nâng hạ" width="100%">
-      <br><sub><b>Ứng dụng Android CYBER-OS – Màn hình Nâng hạ hàng hóa (BTS7960)</b></sub>
+      <img src="docs/images/Hinh_3_9_Giao_Dien_App_Forklift.png" alt="Giao diện Android Forklift" width="100%">
+      <br><sub><b>Ứng dụng Android – Chế độ nâng hạ hàng hóa BTS7960</b></sub>
     </td>
   </tr>
 </table>
@@ -99,20 +100,21 @@
 
 ## 📡 5. Giao thức điều khiển HTTP REST API
 
-ESP32 tự phát mạng Wi-Fi ở chế độ **SoftAP** (không cần Internet):
+ESP32 phát Wi-Fi ở chế độ **SoftAP** độc lập:
 - **SSID:** `AGV_FORKLIFT_ROBOT`
-- **IP Gateway:** `http://192.168.4.1` (Cổng `80`)
+- **Địa chỉ Gateway:** `http://192.168.4.1` (Cổng `80`)
 
 | Endpoint | Tham số / Lệnh | Chức năng |
 | :--- | :--- | :--- |
-| `GET /` | *(Không)* | Mở giao diện Web UI dự phòng trực tiếp trên trình duyệt |
-| `GET /control?cmd=...` | `F`, `B`, `SL`, `SR`, `FL`, `FR`, `BL`, `BR`, `TL`, `TR`, `S` | Điều khiển 10 hướng Mecanum & dừng |
-| `GET /control?cmd=...` | `U`, `D`, `SU`, `FJU`, `FJD` | Nâng/hạ giữ tay, dừng càng, nhích bước `0,3 s` |
-| `GET /control?cmd=...` | `MODE_CRUISE`, `MODE_LINE`, `MODE_FORK` | Chuyển đổi chế độ & tự động đảo quy ước đầu xe |
-| `GET /control?cmd=...` | `LINE_START:<mét>:<tốc_độ>:<pol>:<obs>`, `LINE_STOP` | Chạy / dừng bám băng dính đen tự động |
-| `GET /control?cmd=...` | `SERVO:<góc>`, `SERVO_SCAN`, `SPEED:<20..100>`, `TRIM:<60..120>` | Xoay Servo, quét Radar 3 hướng, chỉnh tốc độ & cân lái |
-| `GET /control?cmd=...` | `ESTOP`, `PING` | Dừng khẩn cấp toàn xe / duy trì nhịp tim Watchdog |
-| `GET /status` | *(Trả về JSON)* | Đọc trạng thái 5 mắt `s:[s1..s5]`, khoảng cách `dist`, `distL`, `distR`, `lineDist` |
+| `GET /` | *(Không)* | Mở giao diện Web UI dự phòng trên trình duyệt |
+| `GET /control?cmd=...` | `F`, `B`, `SL`, `SR`, `FL`, `FR`, `BL`, `BR`, `TL`, `TR`, `S` | Điều khiển 10 hướng Mecanum và dừng |
+| `GET /control?cmd=...` | `U`, `D`, `SU`, `FJU`, `FJD`, `INV_FORK` | Nâng/hạ giữ tay, dừng giữ tải, nhích bước `0,3 s`, đảo chiều logic |
+| `GET /control?cmd=...` | `MODE_CRUISE`, `MODE_LINE`, `MODE_FORK`, `MODE_TRAIN` | Chuyển đổi 4 chế độ và đảo quy ước đầu xe |
+| `GET /control?cmd=...` | `LINE_START:<mét>:<tốc_độ>:<pol>:<obs>`, `LINE_STOP`, `LINE_PID:<kp>:<ki>:<kd>` | Chạy/dừng bám vạch PID và tinh chỉnh trực tuyến hệ số PID |
+| `GET /control?cmd=...` | `SERVO:<góc>`, `SERVO_SCAN`, `SPEED:<20..100>`, `POWER:<0..2>`, `HORN`, `LIGHT` | Điều khiển Radar Servo, tốc độ, mức lực `ECO/3KG/TURBO`, còi, đèn |
+| `GET /control?cmd=...` | `TRAIN_SLOT:<1..3>`, `TRAIN_REC_START/STOP`, `TRAIN_SAVE`, `TRAIN_PLAY`, `TRAIN_CLEAR` | Ghi, lưu và phát lại chu trình tự hành trong bộ nhớ Flash NVS |
+| `GET /control?cmd=...` | `ESTOP`, `PING` | Dừng khẩn cấp toàn hệ thống / duy trì nhịp tim Watchdog |
+| `GET /status` | *(JSON)* | Đọc trạng thái 5 mắt line, khoảng cách siêu âm, góc Servo và quãng đường |
 
 ---
 
@@ -120,11 +122,12 @@ ESP32 tự phát mạng Wi-Fi ở chế độ **SoftAP** (không cần Internet)
 
 | Hạng mục kiểm nghiệm | Kết quả đo thực tế | Đánh giá |
 | :--- | :--- | :---: |
-| **Bám vạch băng dính đen (50% PWM)** | `10/10` đạt trên đường thẳng 3 m, cua trái & cua phải (`R ≥ 30 cm`); `9/10` trên đoạn đứt vạch | ✅ Đạt |
-| **Phát hiện & xử lý vật cản (HC-SR04)** | Sai số đo `0 – 1 cm`; dừng tức thời ở `≤ 28 cm`; tự né hướng trống hoặc lùi khi bị bao quanh | ✅ Đạt |
-| **Cơ cấu nâng hạ (JGY-370 + BTS7960)** | Nâng tải `1,0 kg` cao `15 cm` trong `5,1 s` (hạ `4,3 s`), tự hãm giữ tải không tụt | ✅ Đạt |
-| **Điều khiển qua Wi-Fi App Android** | Lệnh lái `46/46`, nâng hạ `23/23`, đổi chế độ `17/17`, dừng an toàn mất sóng `20/20` (độ trễ `30–60 ms`) | ✅ Đạt |
-| **Thời gian hoạt động Pin 3S2P** | `65 phút` chạy không tải liên tục; `48 phút` hỗn hợp có tải `1 kg` + nâng hạ + dò line | ✅ Đạt |
+| **Bám vạch PID 5 mắt (50 lượt)** | `10/10` đạt ở tốc độ `20%` và `35%` (thẳng `3 m` và cua `R ≥ 30 cm`); `9/10` ở tốc độ `50%` (tỉ lệ chung `98%`) | ✅ Đạt |
+| **Phát hiện & né vật cản (HC-SR04)** | Sai số đo `±0,5 – 0,8 cm`; phanh ở `≤ 28 cm`, quét 3 hướng và đi vòng cung né hoặc tự lùi thoát góc hẹp | ✅ Đạt |
+| **Cơ cấu nâng hạ (JGY-370 + BTS7960)** | Mục tiêu thiết kế `1,0 kg`; **đạt thực tế ổn định `0,7 kg`** nâng cao `15 cm` trong `5,2 s` (hạ `4,4 s`), tự hãm giữ tải | ✅ Đạt `0,7 kg` |
+| **Độ trễ Wi-Fi App Android (RTT)** | Đo qua `System.nanoTime()`: `28 – 56 ms` (trung bình `34 – 44 ms` ở `≤ 18 m`); mất kết nối tự dừng trong `< 0,3 s` | ✅ Đạt |
+| **Thời gian chạy 2 bộ pin 3S tách nhánh** | `65 phút` chạy cơ bản không tải (`1,4 A`); `48 phút` vận hành hỗn hợp có tải `0,7 kg` (`1,9 A`) | ✅ Đạt |
+| **Train Hybrid lưu Flash NVS (3 Slot)** | `5/5` đạt ở mỗi kịch bản (14–22 bước), giữ nguyên dữ liệu sau khi tắt nguồn hoàn toàn `5 phút` | ✅ Đạt |
 
 ---
 
@@ -133,59 +136,59 @@ ESP32 tự phát mạng Wi-Fi ở chế độ **SoftAP** (không cần Internet)
 ```text
 agv-mecanum-forklift-esp32/
 ├── firmware/
-│   ├── platformio/                     # Dự án PlatformIO (VS Code) cho ESP32 38 chân
+│   ├── platformio/                      # Dự án PlatformIO cho ESP32 DevKit V1 (38 chân)
 │   │   ├── platformio.ini
 │   │   └── src/main.cpp
 │   └── arduino-ide/
 │       └── AGVForklift_ESP32/
-│           └── AGVForklift_ESP32.ino   # Bản đồng bộ nạp nhanh bằng Arduino IDE
-├── android-app/                        # Mã nguồn ứng dụng Android CYBER-OS 5.0 (Java / Gradle)
+│           └── AGVForklift_ESP32.ino    # Mã nguồn đồng bộ biên dịch bằng Arduino IDE
+├── android-app/                         # Mã nguồn ứng dụng Android (Java / Gradle)
 ├── hardware/
-│   ├── pinout_esp32_38pin.csv          # Bảng chân GPIO chuẩn CSV
-│   └── WIRING_GUIDE.md                 # Hướng dẫn đấu nối & phân tách nguồn 12V/5V/3,3V
+│   ├── pinout_esp32_38pin.csv           # Bảng phân công chân GPIO định dạng CSV
+│   └── WIRING_GUIDE.md                  # Hướng dẫn đấu nối phần cứng & tách nhánh nguồn
 ├── docs/
-│   ├── Bao_Cao_Do_An_2_Hoan_Chinh.docx # Quyển Báo cáo Đồ án 2 hoàn chỉnh (48 trang)
-│   └── images/                         # Toàn bộ sơ đồ khối, sơ đồ nguyên lý, lưu đồ & ảnh App
+│   ├── Bao_Cao_Do_An_2_Nhom_2.docx      # Quyển Báo cáo Đồ án 2 hoàn chỉnh sau chỉnh sửa
+│   └── images/                          # Sơ đồ khối, sơ đồ nguyên lý, lưu đồ thuật toán & App
 ├── releases/
-│   └── AGVForkliftController_V5.0_DoLine5Mat_NeVatCan.apk
+│   └── AGVForkliftController_V10.0_Hang.apk
 ├── LICENSE
 └── README.md
 ```
 
 ---
 
-## 🚀 8. Hướng dẫn nạp code & cài đặt nhanh
+## 🚀 8. Hướng dẫn nạp firmware & cài đặt ứng dụng
 
-### Nạp Firmware cho ESP32 (38 chân)
-> ⚠️ **Lưu ý quan trọng:** Trước khi cắm cáp USB nạp code từ máy tính, hãy tắt công tắc pin và rút cách ly nguồn VIN/tải 5 V trên bo xanh để tránh lỗi quá dòng cổng USB (`Code 43`).
+### Nạp firmware cho ESP32 DevKit V1 (38 chân)
+> ⚠️ **Lưu ý:** Trước khi cắm cáp USB nạp chương trình, hãy tắt cả hai công tắc pin và rút ESP32 khỏi tải ngoài (hoặc ngắt nguồn `VIN 5 V`) để tránh sụt áp cổng USB; giữ nút **BOOT** khoảng 2 giây nếu nạp chưa nhận bo.
 
-- **Cách 1 – PlatformIO (VS Code):**
+- **Cách 1 — PlatformIO (VS Code):**
   ```bash
   cd firmware/platformio
   pio run --target upload
   pio device monitor -b 115200
   ```
-- **Cách 2 – Arduino IDE:**
+- **Cách 2 — Arduino IDE:**
   1. Mở tệp `firmware/arduino-ide/AGVForklift_ESP32/AGVForklift_ESP32.ino`.
-  2. Chọn bo mạch: **ESP32 Dev Module** và cổng `COM` tương ứng.
-  3. Nhấn **Upload** để nạp chương trình.
+  2. Chọn bo mạch **ESP32 Dev Module** và đúng cổng `COM`.
+  3. Nhấn **Upload** để nạp firmware.
 
-### Cài đặt & biên dịch ứng dụng Android
-- **Cài đặt nhanh:** Tải và cài trực tiếp tệp [AGVForkliftController_V5.0_DoLine5Mat_NeVatCan.apk](releases/AGVForkliftController_V5.0_DoLine5Mat_NeVatCan.apk) lên điện thoại Android.
+### Cài đặt ứng dụng Android
+- **Cài nhanh từ APK:** Tải và cài đặt tệp [AGVForkliftController_V10.0_Hang.apk](releases/AGVForkliftController_V10.0_Hang.apk).
 - **Biên dịch từ mã nguồn:** Mở thư mục `android-app/` bằng **Android Studio** hoặc chạy:
   ```bash
   cd android-app
   ./gradlew assembleDebug
   ```
-- **Kết nối xe:** Bật công tắc nguồn xe → trên điện thoại kết nối Wi-Fi **`AGV_FORKLIFT_ROBOT`** → mở ứng dụng **AGV Forklift** (địa chỉ mặc định `192.168.4.1:80`).
+- **Kết nối vận hành:** Bật công tắc nguồn xe → kết nối điện thoại vào Wi-Fi **`AGV_FORKLIFT_ROBOT`** → mở ứng dụng **AGV Forklift** (mặc định `192.168.4.1:80`).
 
 ---
 
 ## 👥 9. Nhóm thực hiện & Thông tin học phần
 
-- **Trường:** Đại học Kinh tế – Kỹ thuật Công nghiệp (UNETI) – Khoa Điện tử
+- **Trường:** Đại học Kinh tế – Kỹ thuật Công nghiệp (UNETI) – **Khoa Điện tử và Kỹ thuật máy tính**
 - **Học phần:** Đồ án 2 | **Lớp:** `DHDT17A1HN`
-- **Giảng viên hướng dẫn:** ThS. Trần Thị Thu Hường
+- **Giảng viên hướng dẫn:** TS. Trần Thị Thu Hường
 - **Nhóm sinh viên thực hiện:**
   1. **Bùi Đức Minh Châu**
   2. **Đỗ Văn Chỉnh**

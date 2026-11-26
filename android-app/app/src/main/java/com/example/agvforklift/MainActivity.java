@@ -3,6 +3,9 @@ package com.example.agvforklift;
 import android.annotation.SuppressLint;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -12,20 +15,16 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.content.ContextCompat;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
@@ -37,26 +36,38 @@ public class MainActivity extends AppCompatActivity {
     private static final String DEFAULT_IP = "192.168.4.1";
     private static final int DEFAULT_PORT = 80;
 
+    // White & Royal Blue Modern HMI Color Tokens
+    private static final int COLOR_WHITE         = Color.parseColor("#FFFFFF");
+    private static final int COLOR_NAVY_DARK     = Color.parseColor("#0F172A");
+    private static final int COLOR_SLATE_MUTED   = Color.parseColor("#64748B");
+    private static final int COLOR_BLUE_PRIMARY  = Color.parseColor("#0D6EFD");
+    private static final int COLOR_GREEN_OK      = Color.parseColor("#15803D");
+    private static final int COLOR_GREEN_DOT     = Color.parseColor("#16A34A");
+    private static final int COLOR_AMBER_WARN    = Color.parseColor("#D97706");
+    private static final int COLOR_RED_DANGER    = Color.parseColor("#DC2626");
+
     private Esp32Client espClient;
     private SharedPreferences preferences;
     private final Handler telemetryHandler = new Handler(Looper.getMainLooper());
     private boolean isTelemetryRunning = false;
 
-    // UI Top Bar
+    // UI Header & Bottom Bar
     private View viewStatusDot;
     private TextView tvIpAddress;
     private TextView tvStatusText;
-    private TextView tvRadarDistance;
-    private Button btnTabCruise, btnTabLine, btnTabForklift;
+    private TextView tvBottomIcon;
+    private TextView tvBottomStatusBar;
+    private Button btnTabCruise, btnTabLine, btnTabForklift, btnTabTrain;
     private Button btnEmergencyStop;
     private LinearLayout layoutConnectionStatus;
 
-    // UI Switchable 3 Full-Screen Views
+    // UI Switchable 4 Full-Screen Views
     private LinearLayout layoutCruiseView;
     private LinearLayout layoutLineView;
     private LinearLayout layoutForkliftView;
+    private LinearLayout layoutTrainView;
 
-    // View 1: Cruise View - Mecanum Controls
+    // View 1: Cruise View (Home — 3 Columns White & Royal Blue)
     private LinearLayout panelMecanum;
     private Button btnForward, btnBackward;
     private Button btnStrafeLeft, btnStrafeRight;
@@ -64,27 +75,20 @@ public class MainActivity extends AppCompatActivity {
     private Button btnDiagFL, btnDiagFR, btnDiagBL, btnDiagBR;
     private Button btnStopMove;
 
-    // View 1: Cruise View - Speed, Trim & Quick Open Line Screen
-    private Button btnModeManual, btnModeAutoLine, btnOpenLineScreenCard;
+    private Button btnModeManual, btnModeAutoLine;
     private TextView tvSpeedDisplay;
-    private Button btnSpeedSlow, btnSpeedMedium, btnSpeedFast;
-    private Button btnSpeedDown, btnSpeedUp;
+    private Button btnSpeedVerySlow, btnSpeedSlow, btnSpeedMedium, btnSpeedFast;
     private SeekBar sbSpeed;
-    private TextView tvTrimStatus;
-    private Button btnTrimLessLeft, btnTrimDefault, btnTrimEqual;
     private TextView tvLineMissionStatus;
+    private Button btnQuickLineStart, btnQuickLineStop;
 
-    // View 1: Cruise View - Sonar HUD & Servo Radar & Terminal
-    private TextView tvBigDistance, tvRadarSafetyText;
-    private TextView tvRadarLeft, tvRadarRight;
-    private Button btnServoLeft, btnServoCenter, btnServoRight, btnServoScan;
-    private String lastRadarMsg = "";
+    private LinearLayout layoutDistanceBox;
+    private TextView tvDistIcon, tvBigDistance, tvRadarSafetyText;
+    private Button btnServoScan;
+    private Button btnQuickForkUp, btnQuickForkStop, btnQuickForkDown;
+    private Button btnQuickHorn, btnQuickLight;
 
-    private TextView tvConsoleLog;
-    private ScrollView scrollConsole;
-    private Button btnClearTerminal;
-
-    // View 2: Dedicated Line Following Screen (Màn hình mới cài đặt & chạy Dò Line)
+    // View 2: Dedicated Line Following Screen
     private TextView tvLineSelectedDist;
     private EditText etCustomMeters;
     private Button btnApplyCustomMeters;
@@ -95,13 +99,13 @@ public class MainActivity extends AppCompatActivity {
     private SeekBar sbLineSpeed;
 
     private Button btnPolLow, btnPolHigh, btnPolAuto, btnInvertLineSteer;
-    private Button btnBackFromLine;
 
     private TextView tvEyeS1, tvEyeS2, tvEyeS3, tvEyeS4, tvEyeS5;
     private TextView tvLineCenteringStatus;
     private TextView tvLineRadarFront, tvLineRadarLeftRight;
     private TextView tvLineDistanceProgress, tvLineScreenStatus;
     private Button btnLineStart, btnLineStop;
+    private Button btnLineCargo, btnQuickCargo;
 
     // View 3: Forklift View - Docking Pad & BTS7960 Master Controls
     private Button btnForkForward, btnForkBackward;
@@ -111,16 +115,36 @@ public class MainActivity extends AppCompatActivity {
     private Button btnForkStopMove;
 
     private TextView tvForkStatusMaster;
-    private Button btnMasterForkUp, btnMasterForkDown;
+    private Button btnMasterForkUp, btnMasterForkStop, btnMasterForkDown;
     private Button btnReturnCruise;
 
+    // View 4: Train Hybrid View (3 Columns)
+    private Button btnTrainHeadCruise, btnTrainHeadFork;
+    private Button btnTrFwd, btnTrBack, btnTrStrafeL, btnTrStrafeR;
+    private Button btnTrRotL, btnTrRotR, btnTrDiagFL, btnTrDiagFR, btnTrDiagBL, btnTrDiagBR;
+    private Button btnTrStop, btnTrForkUp, btnTrForkDown;
+    private TextView tvTrainEyesMini, tvTrainObsBanner;
+    private Button btnTrainLineGo, btnTrainAutoCatch;
+    private Button btnPwrEco, btnPwrStd, btnPwrTurbo;
+    private Button btnTrainSlot1, btnTrainSlot2, btnTrainSlot3;
+    private TextView tvTrainStatus, tvTrainStepsList;
+    private Button btnTrainStart, btnTrainSave, btnTrainClear, btnTrainPlay, btnTrainLoopToggle, btnTrainStop;
+
     // App State
-    private int currentSpeed = 70;
-    private int currentTrimPercent = 88;
-    private float selectedDistanceMeters = 0.0f; // 0 = Vô hạn
-    private int selectedLineSpeed = 55;          // 55% chuẩn bám băng dính đen
-    private int selectedPolarityMode = 2;        // Mặc định 2: Tự động nhận diện băng dính đen (hoặc 1: Đen=HIGH, 0: Đen=LOW)
+    private int currentSpeed = 60;
+    private float selectedDistanceMeters = 0.0f;
+    private int selectedLineSpeed = 35;
+    private int selectedPolarityMode = 2;
     private boolean isSteerInverted = false;
+    private int selectedTrainSlot = 1;
+    private boolean isTrainHeadFork = false;
+    private boolean isTrainLoopEnabled = false;
+    private int currentPowerLevel = 1;
+    private boolean isLightOn = false;
+    private String lastRadarMsg = "";
+
+    private ToneGenerator alarmToneGen;
+    private long lastBeepTimeMs = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -135,35 +159,40 @@ public class MainActivity extends AppCompatActivity {
         setupEspClient(ip, port);
         setupTopBarListeners();
         setupCruiseMecanumControls();
-        setupCruiseSpeedControls();
-        setupCruiseTrimControls();
-        setupCruiseServoControls();
+        setupCruiseSpeedAndQuickControls();
         setupLineScreenControls();
         setupForkliftDockingControls();
         setupForkliftMasterControls();
+        setupTrainScreenControls();
 
         switchToCruiseMode();
         startTelemetryPolling();
     }
 
     private void initViews() {
-        // Top Bar
+        // Header & Bottom Bar
         viewStatusDot = findViewById(R.id.viewStatusDot);
         tvIpAddress = findViewById(R.id.tvIpAddress);
         tvStatusText = findViewById(R.id.tvStatusText);
-        tvRadarDistance = findViewById(R.id.tvRadarDistance);
+        tvBottomIcon = findViewById(R.id.tvBottomIcon);
+        tvBottomStatusBar = findViewById(R.id.tvBottomStatusBar);
         btnTabCruise = findViewById(R.id.btnTabCruise);
         btnTabLine = findViewById(R.id.btnTabLine);
         btnTabForklift = findViewById(R.id.btnTabForklift);
+        btnTabTrain = findViewById(R.id.btnTabTrain);
         btnEmergencyStop = findViewById(R.id.btnEmergencyStop);
         layoutConnectionStatus = findViewById(R.id.layoutConnectionStatus);
 
-        // 3 Main Screens
+        setCircleBadge(viewStatusDot, COLOR_RED_DANGER);
+        setBottomStatus("Sẵn sàng điều khiển", COLOR_NAVY_DARK, COLOR_GREEN_DOT, "✓");
+
+        // 4 Main Screens
         layoutCruiseView = findViewById(R.id.layoutCruiseView);
         layoutLineView = findViewById(R.id.layoutLineView);
         layoutForkliftView = findViewById(R.id.layoutForkliftView);
+        layoutTrainView = findViewById(R.id.layoutTrainView);
 
-        // Cruise Mecanum Panel
+        // View 1: Cruise (Home)
         panelMecanum = findViewById(R.id.panelMecanum);
         btnForward = findViewById(R.id.btnForward);
         btnBackward = findViewById(R.id.btnBackward);
@@ -177,35 +206,31 @@ public class MainActivity extends AppCompatActivity {
         btnDiagBR = findViewById(R.id.btnDiagBR);
         btnStopMove = findViewById(R.id.btnStopMove);
 
-        // Cruise Speed & Trim
         btnModeManual = findViewById(R.id.btnModeManual);
         btnModeAutoLine = findViewById(R.id.btnModeAutoLine);
-        btnOpenLineScreenCard = findViewById(R.id.btnOpenLineScreenCard);
         tvSpeedDisplay = findViewById(R.id.tvSpeedDisplay);
+        btnSpeedVerySlow = findViewById(R.id.btnSpeedVerySlow);
         btnSpeedSlow = findViewById(R.id.btnSpeedSlow);
         btnSpeedMedium = findViewById(R.id.btnSpeedMedium);
         btnSpeedFast = findViewById(R.id.btnSpeedFast);
-        btnSpeedDown = findViewById(R.id.btnSpeedDown);
-        btnSpeedUp = findViewById(R.id.btnSpeedUp);
         sbSpeed = findViewById(R.id.sbSpeed);
-
-        tvTrimStatus = findViewById(R.id.tvTrimStatus);
-        btnTrimLessLeft = findViewById(R.id.btnTrimLessLeft);
-        btnTrimDefault = findViewById(R.id.btnTrimDefault);
-        btnTrimEqual = findViewById(R.id.btnTrimEqual);
         tvLineMissionStatus = findViewById(R.id.tvLineMissionStatus);
+        btnQuickLineStart = findViewById(R.id.btnQuickLineStart);
+        btnQuickLineStop = findViewById(R.id.btnQuickLineStop);
 
-        // Cruise Sonar HUD & Servo Radar
+        layoutDistanceBox = findViewById(R.id.layoutDistanceBox);
+        tvDistIcon = findViewById(R.id.tvDistIcon);
         tvBigDistance = findViewById(R.id.tvBigDistance);
         tvRadarSafetyText = findViewById(R.id.tvRadarSafetyText);
-        tvRadarLeft = findViewById(R.id.tvRadarLeft);
-        tvRadarRight = findViewById(R.id.tvRadarRight);
-        btnServoLeft = findViewById(R.id.btnServoLeft);
-        btnServoCenter = findViewById(R.id.btnServoCenter);
-        btnServoRight = findViewById(R.id.btnServoRight);
         btnServoScan = findViewById(R.id.btnServoScan);
 
-        // Dedicated Line Mode Screen Views
+        btnQuickForkUp = findViewById(R.id.btnQuickForkUp);
+        btnQuickForkStop = findViewById(R.id.btnQuickForkStop);
+        btnQuickForkDown = findViewById(R.id.btnQuickForkDown);
+        btnQuickHorn = findViewById(R.id.btnQuickHorn);
+        btnQuickLight = findViewById(R.id.btnQuickLight);
+
+        // View 2: Line Mode Screen
         tvLineSelectedDist = findViewById(R.id.tvLineSelectedDist);
         etCustomMeters = findViewById(R.id.etCustomMeters);
         btnApplyCustomMeters = findViewById(R.id.btnApplyCustomMeters);
@@ -227,7 +252,6 @@ public class MainActivity extends AppCompatActivity {
         btnPolHigh = findViewById(R.id.btnPolHigh);
         btnPolAuto = findViewById(R.id.btnPolAuto);
         btnInvertLineSteer = findViewById(R.id.btnInvertLineSteer);
-        btnBackFromLine = findViewById(R.id.btnBackFromLine);
 
         tvEyeS1 = findViewById(R.id.tvEyeS1);
         tvEyeS2 = findViewById(R.id.tvEyeS2);
@@ -241,8 +265,10 @@ public class MainActivity extends AppCompatActivity {
         tvLineScreenStatus = findViewById(R.id.tvLineScreenStatus);
         btnLineStart = findViewById(R.id.btnLineStart);
         btnLineStop = findViewById(R.id.btnLineStop);
+        btnLineCargo = findViewById(R.id.btnLineCargo);
+        btnQuickCargo = findViewById(R.id.btnQuickCargo);
 
-        // Forklift Docking Controls
+        // View 3: Forklift Controls
         btnForkForward = findViewById(R.id.btnForkForward);
         btnForkBackward = findViewById(R.id.btnForkBackward);
         btnForkStrafeLeft = findViewById(R.id.btnForkStrafeLeft);
@@ -255,25 +281,91 @@ public class MainActivity extends AppCompatActivity {
         btnForkDiagBR = findViewById(R.id.btnForkDiagBR);
         btnForkStopMove = findViewById(R.id.btnForkStopMove);
 
-        // Forklift Master Controls
         tvForkStatusMaster = findViewById(R.id.tvForkStatusMaster);
         btnMasterForkUp = findViewById(R.id.btnMasterForkUp);
+        btnMasterForkStop = findViewById(R.id.btnMasterForkStop);
         btnMasterForkDown = findViewById(R.id.btnMasterForkDown);
         btnReturnCruise = findViewById(R.id.btnReturnCruise);
 
-        // Terminal Console
-        tvConsoleLog = findViewById(R.id.tvConsoleLog);
-        scrollConsole = findViewById(R.id.scrollConsole);
-        btnClearTerminal = findViewById(R.id.btnClearTerminal);
+        // View 4: Train Hybrid Controls
+        btnTrainHeadCruise = findViewById(R.id.btnTrainHeadCruise);
+        btnTrainHeadFork = findViewById(R.id.btnTrainHeadFork);
+        btnTrFwd = findViewById(R.id.btnTrFwd);
+        btnTrBack = findViewById(R.id.btnTrBack);
+        btnTrStrafeL = findViewById(R.id.btnTrStrafeL);
+        btnTrStrafeR = findViewById(R.id.btnTrStrafeR);
+        btnTrRotL = findViewById(R.id.btnTrRotL);
+        btnTrRotR = findViewById(R.id.btnTrRotR);
+        btnTrDiagFL = findViewById(R.id.btnTrDiagFL);
+        btnTrDiagFR = findViewById(R.id.btnTrDiagFR);
+        btnTrDiagBL = findViewById(R.id.btnTrDiagBL);
+        btnTrDiagBR = findViewById(R.id.btnTrDiagBR);
+        btnTrStop = findViewById(R.id.btnTrStop);
+        btnTrForkUp = findViewById(R.id.btnTrForkUp);
+        btnTrForkDown = findViewById(R.id.btnTrForkDown);
+        tvTrainEyesMini = findViewById(R.id.tvTrainEyesMini);
+        tvTrainObsBanner = findViewById(R.id.tvTrainObsBanner);
+        btnTrainLineGo = findViewById(R.id.btnTrainLineGo);
+        btnTrainAutoCatch = findViewById(R.id.btnTrainAutoCatch);
+        btnPwrEco = findViewById(R.id.btnPwrEco);
+        btnPwrStd = findViewById(R.id.btnPwrStd);
+        btnPwrTurbo = findViewById(R.id.btnPwrTurbo);
+        btnTrainSlot1 = findViewById(R.id.btnTrainSlot1);
+        btnTrainSlot2 = findViewById(R.id.btnTrainSlot2);
+        btnTrainSlot3 = findViewById(R.id.btnTrainSlot3);
+        tvTrainStatus = findViewById(R.id.tvTrainStatus);
+        tvTrainStepsList = findViewById(R.id.tvTrainStepsList);
+        btnTrainStart = findViewById(R.id.btnTrainStart);
+        btnTrainSave = findViewById(R.id.btnTrainSave);
+        btnTrainClear = findViewById(R.id.btnTrainClear);
+        btnTrainPlay = findViewById(R.id.btnTrainPlay);
+        btnTrainLoopToggle = findViewById(R.id.btnTrainLoopToggle);
+        btnTrainStop = findViewById(R.id.btnTrainStop);
 
-        if (btnClearTerminal != null) {
-            btnClearTerminal.setOnClickListener(v -> {
-                if (tvConsoleLog != null) {
-                    String time = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
-                    tvConsoleLog.setText("[" + time + "] > ĐÃ XÓA NHẬT KÝ.\n");
-                }
-            });
+        try {
+            alarmToneGen = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
+        } catch (Exception ignored) {
+            alarmToneGen = null;
         }
+    }
+
+    private void setCircleBadge(View view, int color) {
+        if (view == null) return;
+        GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(color);
+        view.setBackground(circle);
+    }
+
+    private void setTopTabSelected(Button btn, boolean selected) {
+        if (btn == null) return;
+        btn.setBackgroundResource(selected ? R.drawable.btn_tab_cyber_cruise : R.drawable.btn_tab_pill_inactive);
+        btn.setTextColor(selected ? COLOR_WHITE : COLOR_NAVY_DARK);
+    }
+
+    private void setPillSelected(Button btn, boolean selected) {
+        if (btn == null) return;
+        btn.setBackgroundResource(selected ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
+        btn.setTextColor(selected ? COLOR_WHITE : COLOR_NAVY_DARK);
+    }
+
+    private void setSegmentSelected(Button btn, boolean selected) {
+        if (btn == null) return;
+        btn.setBackgroundResource(selected ? R.drawable.btn_tab_cyber_cruise : R.drawable.btn_tab_inactive);
+        btn.setTextColor(selected ? COLOR_WHITE : COLOR_NAVY_DARK);
+    }
+
+    private void setBottomStatus(String text, int textColor, int badgeColor, String iconChar) {
+        runOnUiThread(() -> {
+            if (tvBottomStatusBar != null) {
+                tvBottomStatusBar.setText(text);
+                tvBottomStatusBar.setTextColor(textColor);
+            }
+            if (tvBottomIcon != null) {
+                tvBottomIcon.setText(iconChar);
+                setCircleBadge(tvBottomIcon, badgeColor);
+            }
+        });
     }
 
     private void setupEspClient(String ip, int port) {
@@ -281,15 +373,14 @@ public class MainActivity extends AppCompatActivity {
         tvIpAddress.setText(ip);
 
         espClient.setStatusCallback((isConnected, activeIp) -> runOnUiThread(() -> {
-            viewStatusDot.setBackgroundColor(ContextCompat.getColor(this,
-                    isConnected ? R.color.status_connected : R.color.status_disconnected));
+            int col = isConnected ? COLOR_GREEN_DOT : COLOR_RED_DANGER;
+            setCircleBadge(viewStatusDot, col);
             tvStatusText.setText(isConnected ? R.string.status_connected : R.string.status_disconnected);
-            tvStatusText.setTextColor(ContextCompat.getColor(this,
-                    isConnected ? R.color.status_connected : R.color.status_disconnected));
+            tvStatusText.setTextColor(col);
             if (isConnected) {
-                logConsole("⚡ WI-FI ONLINE: " + activeIp);
+                setBottomStatus("Sẵn sàng điều khiển (" + activeIp + ")", COLOR_NAVY_DARK, COLOR_GREEN_DOT, "✓");
             } else {
-                logConsole("⚠️ WI-FI MẤT KẾT NỐI TỚI " + activeIp);
+                setBottomStatus("Chưa kết nối Wi-Fi AGV_FORKLIFT_ROBOT (" + activeIp + ")", COLOR_RED_DANGER, COLOR_RED_DANGER, "!");
             }
         }));
 
@@ -300,212 +391,221 @@ public class MainActivity extends AppCompatActivity {
         btnTabCruise.setOnClickListener(v -> switchToCruiseMode());
         if (btnTabLine != null) btnTabLine.setOnClickListener(v -> switchToLineModeScreen());
         btnTabForklift.setOnClickListener(v -> switchToForkliftMode());
-        btnReturnCruise.setOnClickListener(v -> switchToCruiseMode());
+        if (btnTabTrain != null) btnTabTrain.setOnClickListener(v -> switchToTrainMode());
+        if (btnReturnCruise != null) btnReturnCruise.setOnClickListener(v -> switchToCruiseMode());
 
         layoutConnectionStatus.setOnClickListener(v -> showIpSettingsDialog());
         btnEmergencyStop.setOnClickListener(v -> triggerEmergencyStop());
     }
 
     // =========================================================================
-    // CHUYỂN ĐỔI GIỮA 3 MÀN HÌNH: LÁI TAY (CRUISE) / DÒ LINE MỚI / NÂNG HẠ
+    // CHUYỂN ĐỔI GIỮA 4 MÀN HÌNH: ĐIỀU KHIỂN | DÒ LINE | NÂNG HẠ | TRAIN
     // =========================================================================
-    private void switchToCruiseMode() {
-        layoutCruiseView.setVisibility(View.VISIBLE);
+    private void resetAllTabStyles() {
+        setTopTabSelected(btnTabCruise, false);
+        setTopTabSelected(btnTabLine, false);
+        setTopTabSelected(btnTabForklift, false);
+        setTopTabSelected(btnTabTrain, false);
+
+        layoutCruiseView.setVisibility(View.GONE);
         layoutLineView.setVisibility(View.GONE);
         layoutForkliftView.setVisibility(View.GONE);
+        if (layoutTrainView != null) layoutTrainView.setVisibility(View.GONE);
+    }
 
-        btnTabCruise.setBackgroundResource(R.drawable.btn_tab_cyber_cruise);
-        btnTabCruise.setTextColor(Color.parseColor("#00F0FF"));
+    private void switchToCruiseMode() {
+        resetAllTabStyles();
+        layoutCruiseView.setVisibility(View.VISIBLE);
+        setTopTabSelected(btnTabCruise, true);
+        setSegmentSelected(btnModeManual, true);
+        setSegmentSelected(btnModeAutoLine, false);
 
-        if (btnTabLine != null) {
-            btnTabLine.setBackgroundResource(R.drawable.btn_tag_unselected);
-            btnTabLine.setTextColor(Color.parseColor("#00FF9D"));
-        }
-
-        btnTabForklift.setBackgroundResource(R.drawable.btn_tag_unselected);
-        btnTabForklift.setTextColor(Color.parseColor("#94A3B8"));
-
-        sendCommand("MODE_CRUISE", "CHUYỂN: LÁI TAY (ĐẦU = CẢM BIẾN)");
+        sendCommand("MODE_CRUISE", "Sẵn sàng điều khiển");
     }
 
     private void switchToLineModeScreen() {
-        layoutCruiseView.setVisibility(View.GONE);
+        resetAllTabStyles();
         layoutLineView.setVisibility(View.VISIBLE);
-        layoutForkliftView.setVisibility(View.GONE);
+        setTopTabSelected(btnTabLine, true);
 
-        btnTabCruise.setBackgroundResource(R.drawable.btn_tag_unselected);
-        btnTabCruise.setTextColor(Color.parseColor("#94A3B8"));
-
-        if (btnTabLine != null) {
-            btnTabLine.setBackgroundResource(R.drawable.btn_tab_cyber_cruise);
-            btnTabLine.setTextColor(Color.parseColor("#00FF9D"));
-        }
-
-        btnTabForklift.setBackgroundResource(R.drawable.btn_tag_unselected);
-        btnTabForklift.setTextColor(Color.parseColor("#94A3B8"));
-
-        sendCommand("MODE_LINE", "MỞ MÀN HÌNH CÀI ĐẶT & DÒ LINE 5 MẮT (ĐẦU = CẢM BIẾN)");
-        Toast.makeText(this, "⚡ MÀN HÌNH CHẾ ĐỘ DÒ LINE TỰ HÀNH 5 MẮT", Toast.LENGTH_SHORT).show();
+        sendCommand("MODE_LINE", "Chế độ Dò line 5 mắt & Né vật cản");
     }
 
     private void switchToForkliftMode() {
-        layoutCruiseView.setVisibility(View.GONE);
-        layoutLineView.setVisibility(View.GONE);
+        resetAllTabStyles();
         layoutForkliftView.setVisibility(View.VISIBLE);
+        setTopTabSelected(btnTabForklift, true);
 
-        btnTabCruise.setBackgroundResource(R.drawable.btn_tag_unselected);
-        btnTabCruise.setTextColor(Color.parseColor("#94A3B8"));
+        sendCommand("MODE_FORK", "Chế độ Nâng hạ (Đầu tiến = Đầu cần nâng)");
+    }
 
-        if (btnTabLine != null) {
-            btnTabLine.setBackgroundResource(R.drawable.btn_tag_unselected);
-            btnTabLine.setTextColor(Color.parseColor("#94A3B8"));
-        }
+    private void switchToTrainMode() {
+        resetAllTabStyles();
+        if (layoutTrainView != null) layoutTrainView.setVisibility(View.VISIBLE);
+        setTopTabSelected(btnTabTrain, true);
 
-        btnTabForklift.setBackgroundResource(R.drawable.btn_tab_cyber_fork);
-        btnTabForklift.setTextColor(Color.parseColor("#BD00FF"));
-
-        sendCommand("MODE_FORK", "CHUYỂN: CHẾ ĐỘ NÂNG HẠ (ĐẦU = CỘT FOMEX)");
-        Toast.makeText(this, "🏗️ CHẾ ĐỘ NÂNG HẠ FORKLIFT (Đầu: Cột nâng)", Toast.LENGTH_SHORT).show();
+        sendCommand("TRAIN_INFO:" + selectedTrainSlot, "Chế độ Train Hybrid (Slot " + selectedTrainSlot + ")");
     }
 
     // =========================================================================
-    // ĐIỀU KHIỂN CRUISE MODE (LÁI TAY)
+    // VIEW 1: ĐIỀU KHIỂN CHÍNH (HOME — 3 CỘT TRẮNG XANH DƯƠNG)
     // =========================================================================
     private void setupCruiseMecanumControls() {
-        setupTouchButton(btnForward, "F", "S", "TIẾN VỀ CẢM BIẾN");
-        setupTouchButton(btnBackward, "B", "S", "LÙI VỀ FOMEX");
-        setupTouchButton(btnStrafeLeft, "SL", "S", "TRƯỢT TRÁI");
-        setupTouchButton(btnStrafeRight, "SR", "S", "TRƯỢT PHẢI");
-        setupTouchButton(btnRotateLeft, "TL", "S", "XOAY TRÁI");
-        setupTouchButton(btnRotateRight, "TR", "S", "XOAY PHẢI");
+        setupTouchButton(btnForward, "CR_F", "S", "Đang tiến tới");
+        setupTouchButton(btnBackward, "CR_B", "S", "Đang lùi lại");
+        setupTouchButton(btnStrafeLeft, "CR_SL", "S", "Đang trượt ngang trái");
+        setupTouchButton(btnStrafeRight, "CR_SR", "S", "Đang trượt ngang phải");
+        setupTouchButton(btnRotateLeft, "CR_TL", "S", "Đang xoay trái tại chỗ");
+        setupTouchButton(btnRotateRight, "CR_TR", "S", "Đang xoay phải tại chỗ");
 
-        setupTouchButton(btnDiagFL, "FL", "S", "TIẾN-TRÁI");
-        setupTouchButton(btnDiagFR, "FR", "S", "TIẾN-PHẢI");
-        setupTouchButton(btnDiagBL, "BL", "S", "LÙI-TRÁI");
-        setupTouchButton(btnDiagBR, "BR", "S", "LÙI-PHẢI");
+        setupTouchButton(btnDiagFL, "CR_FL", "S", "Đang đi chéo tiến-trái");
+        setupTouchButton(btnDiagFR, "CR_FR", "S", "Đang đi chéo tiến-phải");
+        setupTouchButton(btnDiagBL, "CR_BL", "S", "Đang đi chéo lùi-trái");
+        setupTouchButton(btnDiagBR, "CR_BR", "S", "Đang đi chéo lùi-phải");
 
-        btnStopMove.setOnClickListener(v -> sendCommand("S", "DỪNG BÁNH XE"));
+        btnStopMove.setOnClickListener(v -> sendCommand("S", "Đã dừng bánh xe"));
     }
 
-    private void setupCruiseSpeedControls() {
+    @SuppressLint("ClickableViewAccessibility")
+    private void setupCruiseSpeedAndQuickControls() {
         updateSpeedDisplay(currentSpeed);
         updateSpeedButtonsStyle(currentSpeed);
 
-        if (btnSpeedDown != null) btnSpeedDown.setOnClickListener(v -> setSpeed(currentSpeed - 10));
-        if (btnSpeedUp != null)   btnSpeedUp.setOnClickListener(v -> setSpeed(currentSpeed + 10));
-        if (btnSpeedSlow != null) btnSpeedSlow.setOnClickListener(v -> setSpeed(40));
-        if (btnSpeedMedium != null) btnSpeedMedium.setOnClickListener(v -> setSpeed(70));
-        if (btnSpeedFast != null) btnSpeedFast.setOnClickListener(v -> setSpeed(100));
+        if (btnSpeedVerySlow != null) btnSpeedVerySlow.setOnClickListener(v -> setSpeed(20));
+        if (btnSpeedSlow != null) btnSpeedSlow.setOnClickListener(v -> setSpeed(35));
+        if (btnSpeedMedium != null) btnSpeedMedium.setOnClickListener(v -> setSpeed(60));
+        if (btnSpeedFast != null) btnSpeedFast.setOnClickListener(v -> setSpeed(90));
 
         if (sbSpeed != null) {
+            sbSpeed.setProgress(currentSpeed);
             sbSpeed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override
                 public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                    currentSpeed = Math.max(20, progress);
+                    currentSpeed = Math.max(15, progress);
                     updateSpeedDisplay(currentSpeed);
                     updateSpeedButtonsStyle(currentSpeed);
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) {}
                 @Override public void onStopTrackingTouch(SeekBar seekBar) {
-                    sendCommand("SPEED:" + currentSpeed, "TỐC ĐỘ: " + currentSpeed + "%");
+                    selectedLineSpeed = Math.min(85, currentSpeed);
+                    if (sbLineSpeed != null) sbLineSpeed.setProgress(selectedLineSpeed);
+                    updateLineSpeedUI();
+                    sendCommand("SPEED:" + currentSpeed, "Đã đặt tốc độ " + currentSpeed + "%");
                 }
             });
         }
 
-        btnModeManual.setOnClickListener(v -> switchToCruiseMode());
-        // Khi bấm vào nút ⚡ DÒ LINE -> Mở ngay màn hình mới chuyên biệt cho Dò Line
-        btnModeAutoLine.setOnClickListener(v -> switchToLineModeScreen());
-        if (btnOpenLineScreenCard != null) {
-            btnOpenLineScreenCard.setOnClickListener(v -> switchToLineModeScreen());
+        if (btnModeManual != null) {
+            btnModeManual.setOnClickListener(v -> {
+                setSegmentSelected(btnModeManual, true);
+                setSegmentSelected(btnModeAutoLine, false);
+                sendCommand("LINE_STOP", "Chế độ Lái tay");
+            });
+        }
+        if (btnModeAutoLine != null) {
+            btnModeAutoLine.setOnClickListener(v -> switchToLineModeScreen());
+        }
+
+        // Dò line nhanh trên cột giữa
+        if (btnQuickLineStart != null) {
+            btnQuickLineStart.setOnClickListener(v -> {
+                String cmd = "LINE_START:0:" + selectedLineSpeed + ":" + selectedPolarityMode + ":1";
+                setSegmentSelected(btnModeManual, false);
+                setSegmentSelected(btnModeAutoLine, true);
+                sendCommand(cmd, "Đang tự động dò line (" + selectedLineSpeed + "%)");
+                Toast.makeText(this, "▶ Bắt đầu tự động dò line!", Toast.LENGTH_SHORT).show();
+            });
+        }
+        if (btnQuickLineStop != null) {
+            btnQuickLineStop.setOnClickListener(v -> {
+                setSegmentSelected(btnModeManual, true);
+                setSegmentSelected(btnModeAutoLine, false);
+                sendCommand("LINE_STOP", "Đã dừng dò line");
+                Toast.makeText(this, "■ Đã dừng dò line", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        if (btnServoScan != null) {
+            btnServoScan.setOnClickListener(v -> {
+                sendCommand("SERVO_SCAN", "Đang quét siêu âm 3 hướng (Trái – Giữa – Phải)...");
+                Toast.makeText(this, "Đang quét vật cản 3 hướng...", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        // Nâng / Dừng / Hạ nhanh trên cột phải
+        if (btnQuickForkUp != null) setupTouchButton(btnQuickForkUp, "U", "SU", "Đang nâng càng lên");
+        if (btnQuickForkDown != null) setupTouchButton(btnQuickForkDown, "D", "SU", "Đang hạ càng xuống");
+        if (btnQuickForkStop != null) btnQuickForkStop.setOnClickListener(v -> sendCommand("SU", "Đã dừng cơ cấu nâng hạ"));
+
+        // Còi (giữ để kêu, thả tắt) & Đèn (bật/tắt)
+        if (btnQuickHorn != null) {
+            btnQuickHorn.setOnTouchListener((v, event) -> {
+                int action = event.getAction();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    btnQuickHorn.setBackgroundResource(R.drawable.btn_tag_selected);
+                    btnQuickHorn.setTextColor(COLOR_WHITE);
+                    sendCommand("HORN_ON", "Đang bấm còi cảnh báo");
+                    return true;
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    btnQuickHorn.setBackgroundResource(R.drawable.btn_aux_horn);
+                    btnQuickHorn.setTextColor(COLOR_NAVY_DARK);
+                    sendCommand("HORN_OFF", "Sẵn sàng điều khiển");
+                    return true;
+                }
+                return false;
+            });
+        }
+
+        if (btnQuickLight != null) {
+            btnQuickLight.setOnClickListener(v -> {
+                isLightOn = !isLightOn;
+                updateLightButtonUI();
+                sendCommand("LIGHT_TOGGLE", isLightOn ? "Đã bật đèn tín hiệu" : "Đã tắt đèn tín hiệu");
+            });
+        }
+    }
+
+    private void updateLightButtonUI() {
+        if (btnQuickLight == null) return;
+        if (isLightOn) {
+            btnQuickLight.setBackgroundResource(R.drawable.btn_tag_selected);
+            btnQuickLight.setTextColor(COLOR_WHITE);
+            btnQuickLight.setText("💡  Đèn: BẬT");
+        } else {
+            btnQuickLight.setBackgroundResource(R.drawable.btn_aux_light);
+            btnQuickLight.setTextColor(COLOR_NAVY_DARK);
+            btnQuickLight.setText("💡  Đèn");
         }
     }
 
     private void setSpeed(int speed) {
-        currentSpeed = Math.max(20, Math.min(100, speed));
+        currentSpeed = Math.max(15, Math.min(100, speed));
         if (sbSpeed != null) sbSpeed.setProgress(currentSpeed);
         updateSpeedDisplay(currentSpeed);
         updateSpeedButtonsStyle(currentSpeed);
-        sendCommand("SPEED:" + currentSpeed, "ĐỔI TỐC ĐỘ: " + currentSpeed + "%");
+        selectedLineSpeed = Math.min(85, currentSpeed);
+        if (sbLineSpeed != null) sbLineSpeed.setProgress(selectedLineSpeed);
+        updateLineSpeedUI();
+        sendCommand("SPEED:" + currentSpeed, "Đã đặt tốc độ " + currentSpeed + "%");
     }
 
     private void updateSpeedDisplay(int speed) {
-        if (speed <= 40) {
-            tvSpeedDisplay.setText(String.format(Locale.getDefault(), "TỐC ĐỘ: %d%% (PWM 135 - 🐢 BÒ CHẬM ÊM)", speed));
-        } else if (speed <= 70) {
-            tvSpeedDisplay.setText(String.format(Locale.getDefault(), "TỐC ĐỘ: %d%% (PWM 185 - 🚗 VỪA TIÊU CHUẨN)", speed));
-        } else {
-            tvSpeedDisplay.setText(String.format(Locale.getDefault(), "TỐC ĐỘ: %d%% (PWM 245 - 🚀 NHANH TỐI ĐA)", speed));
+        if (tvSpeedDisplay != null) {
+            tvSpeedDisplay.setText(String.format(Locale.getDefault(), "%d%%", speed));
         }
     }
 
     private void updateSpeedButtonsStyle(int speed) {
-        if (btnSpeedSlow == null || btnSpeedMedium == null || btnSpeedFast == null) return;
-        btnSpeedSlow.setBackgroundResource(speed == 40 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        btnSpeedMedium.setBackgroundResource(speed == 70 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        btnSpeedFast.setBackgroundResource(speed == 100 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-    }
-
-    private void setupCruiseTrimControls() {
-        updateTrimUI();
-        if (btnTrimLessLeft != null) btnTrimLessLeft.setOnClickListener(v -> setTrim(82));
-        if (btnTrimDefault != null)  btnTrimDefault.setOnClickListener(v -> setTrim(88));
-        if (btnTrimEqual != null)    btnTrimEqual.setOnClickListener(v -> setTrim(100));
-    }
-
-    private void setTrim(int percent) {
-        currentTrimPercent = percent;
-        updateTrimUI();
-        sendCommand("TRIM:" + percent, "CÂN BẰNG BÁNH TRÁI: " + percent + "%");
-        Toast.makeText(this, "Đã chỉnh cân bằng bánh Trái: " + percent + "%", Toast.LENGTH_SHORT).show();
-    }
-
-    private void updateTrimUI() {
-        if (tvTrimStatus != null) {
-            tvTrimStatus.setText(String.format(Locale.getDefault(), "⚖️ CÂN BẰNG LÁI: BÁNH TRÁI %d%% | PHẢI 100%%", currentTrimPercent));
-        }
-        if (btnTrimLessLeft != null) btnTrimLessLeft.setBackgroundResource(currentTrimPercent == 82 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnTrimDefault != null)  btnTrimDefault.setBackgroundResource(currentTrimPercent == 88 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnTrimEqual != null)    btnTrimEqual.setBackgroundResource(currentTrimPercent == 100 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-    }
-
-    private void setupCruiseServoControls() {
-        if (btnServoLeft != null) {
-            btnServoLeft.setOnClickListener(v -> {
-                updateServoButtons(135);
-                sendCommand("SERVO:135", "SERVO LIẾC TRÁI (135°)");
-            });
-        }
-        if (btnServoCenter != null) {
-            btnServoCenter.setOnClickListener(v -> {
-                updateServoButtons(90);
-                sendCommand("SERVO:90", "SERVO NHÌN THẲNG (90°)");
-            });
-        }
-        if (btnServoRight != null) {
-            btnServoRight.setOnClickListener(v -> {
-                updateServoButtons(45);
-                sendCommand("SERVO:45", "SERVO LIẾC PHẢI (45°)");
-            });
-        }
-        if (btnServoScan != null) {
-            btnServoScan.setOnClickListener(v -> {
-                sendCommand("SERVO_SCAN", "QUÉT RADAR 3 HƯỚNG");
-                logConsole("🔍 [RADAR] ĐANG QUÉT 3 HƯỚNG (TRÁI - THẲNG - PHẢI)...");
-            });
-        }
-    }
-
-    private void updateServoButtons(int angle) {
-        if (btnServoLeft != null) btnServoLeft.setBackgroundResource(angle == 135 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnServoCenter != null) btnServoCenter.setBackgroundResource(angle == 90 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnServoRight != null) btnServoRight.setBackgroundResource(angle == 45 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
+        setPillSelected(btnSpeedVerySlow, speed <= 26);
+        setPillSelected(btnSpeedSlow, speed > 26 && speed <= 45);
+        setPillSelected(btnSpeedMedium, speed > 45 && speed <= 75);
+        setPillSelected(btnSpeedFast, speed > 75);
     }
 
     // =========================================================================
-    // MÀN HÌNH MỚI: CÀI ĐẶT CHƯƠNG TRÌNH & CHẠY DÒ LINE 5 MẮT + NÉ VẬT CẢN
+    // VIEW 2: CÀI ĐẶT CHƯƠNG TRÌNH & CHẠY DÒ LINE 5 MẮT + NÉ VẬT CẢN
     // =========================================================================
     private void setupLineScreenControls() {
-        // 1. Chọn nhanh số mét (1M, 2M, 3M, 5M, 10M, VÔ HẠN)
         View.OnClickListener distPresetClick = v -> {
             int id = v.getId();
             if (id == R.id.btnDist1m) selectedDistanceMeters = 1.0f;
@@ -513,7 +613,7 @@ public class MainActivity extends AppCompatActivity {
             else if (id == R.id.btnDist3m) selectedDistanceMeters = 3.0f;
             else if (id == R.id.btnDist5m) selectedDistanceMeters = 5.0f;
             else if (id == R.id.btnDist10m) selectedDistanceMeters = 10.0f;
-            else selectedDistanceMeters = 0.0f; // Vô hạn
+            else selectedDistanceMeters = 0.0f;
 
             if (etCustomMeters != null) {
                 if (selectedDistanceMeters > 0) {
@@ -532,7 +632,6 @@ public class MainActivity extends AppCompatActivity {
         if (btnDist10m != null) btnDist10m.setOnClickListener(distPresetClick);
         if (btnDistInf != null) btnDistInf.setOnClickListener(distPresetClick);
 
-        // Nút áp dụng số mét tùy chọn từ ô nhập
         if (btnApplyCustomMeters != null) {
             btnApplyCustomMeters.setOnClickListener(v -> {
                 applyTypedMeters();
@@ -541,61 +640,58 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // 2. Cài đặt tốc độ xe khi dò line
-        if (btnLineSpdSlow != null) btnLineSpdSlow.setOnClickListener(v -> setLineSpeed(40));
-        if (btnLineSpdStd != null)  btnLineSpdStd.setOnClickListener(v -> setLineSpeed(55));
-        if (btnLineSpdMed != null)  btnLineSpdMed.setOnClickListener(v -> setLineSpeed(70));
-        if (btnLineSpdFast != null) btnLineSpdFast.setOnClickListener(v -> setLineSpeed(85));
+        if (btnLineSpdSlow != null) btnLineSpdSlow.setOnClickListener(v -> setLineSpeed(20));
+        if (btnLineSpdStd != null)  btnLineSpdStd.setOnClickListener(v -> setLineSpeed(35));
+        if (btnLineSpdMed != null)  btnLineSpdMed.setOnClickListener(v -> setLineSpeed(50));
+        if (btnLineSpdFast != null) btnLineSpdFast.setOnClickListener(v -> setLineSpeed(70));
 
         if (sbLineSpeed != null) {
+            sbLineSpeed.setProgress(selectedLineSpeed);
             sbLineSpeed.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override
                 public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                    selectedLineSpeed = Math.max(30, progress);
+                    selectedLineSpeed = Math.max(15, progress);
                     updateLineSpeedUI();
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) {}
                 @Override public void onStopTrackingTouch(SeekBar seekBar) {
-                    sendCommand("SPEED:" + selectedLineSpeed, "TỐC ĐỘ DÒ LINE: " + selectedLineSpeed + "%");
+                    sendCommand("SPEED:" + selectedLineSpeed, "Tốc độ dò line: " + selectedLineSpeed + "%");
                 }
             });
         }
 
-        // 3. Cấu hình cực tính cảm biến Đen/Trắng & Đảo chiều sửa lái
         if (btnPolLow != null) {
             btnPolLow.setOnClickListener(v -> {
                 selectedPolarityMode = 0;
                 updatePolarityUI();
-                sendCommand("LINE_POL_LOW", "CẢM BIẾN LINE: ĐEN = LOW (0)");
+                sendCommand("LINE_POL_LOW", "Cảm biến line: Đen = 0 (LOW)");
             });
         }
         if (btnPolHigh != null) {
             btnPolHigh.setOnClickListener(v -> {
                 selectedPolarityMode = 1;
                 updatePolarityUI();
-                sendCommand("LINE_POL_HIGH", "CẢM BIẾN LINE: ĐEN = HIGH (1)");
+                sendCommand("LINE_POL_HIGH", "Cảm biến line: Đen = 1 (HIGH)");
             });
         }
         if (btnPolAuto != null) {
             btnPolAuto.setOnClickListener(v -> {
                 selectedPolarityMode = 2;
                 updatePolarityUI();
-                sendCommand("LINE_POL_AUTO", "CẢM BIẾN LINE: TỰ ĐỘNG NHẬN DIỆN");
+                sendCommand("LINE_POL_AUTO", "Cảm biến line: Tự động nhận diện");
             });
         }
         if (btnInvertLineSteer != null) {
             btnInvertLineSteer.setOnClickListener(v -> {
                 isSteerInverted = !isSteerInverted;
-                btnInvertLineSteer.setBackgroundResource(isSteerInverted ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-                sendCommand("LINE_STEER_INV", "ĐẢO HƯỚNG SỬA LÁI TRÁI/PHẢI");
+                setPillSelected(btnInvertLineSteer, isSteerInverted);
+                sendCommand("LINE_STEER_INV", isSteerInverted ? "Đã bật đảo hướng sửa lái" : "Hướng sửa lái mặc định");
                 Toast.makeText(this, isSteerInverted ? "Đã bật đảo chiều sửa lái Trái/Phải" : "Chiều sửa lái Mặc định", Toast.LENGTH_SHORT).show();
             });
         }
 
-        // 4. Nút BẮT ĐẦU CHẠY DÒ LINE & DỪNG DÒ LINE
         if (btnLineStart != null) {
             btnLineStart.setOnClickListener(v -> {
-                // Nếu người dùng vừa gõ số mét vào ô EditText mà chưa bấm nút Đặt số mét thì tự lấy luôn
                 if (etCustomMeters != null && etCustomMeters.getText() != null) {
                     String typed = etCustomMeters.getText().toString().trim().replace(',', '.');
                     if (!typed.isEmpty()) {
@@ -609,32 +705,34 @@ public class MainActivity extends AppCompatActivity {
 
                 String distArg = String.format(Locale.US, "%.1f", selectedDistanceMeters);
                 String cmd = "LINE_START:" + distArg + ":" + selectedLineSpeed + ":" + selectedPolarityMode + ":1";
-                String distLabel = (selectedDistanceMeters > 0) ? (distArg + " Mét") : "∞ Vô hạn";
+                String distLabel = (selectedDistanceMeters > 0) ? (distArg + " mét") : "∞ Vô hạn";
 
-                sendCommand(cmd, "BẮT ĐẦU DÒ LINE (" + distLabel + " | Tốc độ " + selectedLineSpeed + "%)");
+                sendCommand(cmd, "Đang dò line (" + distLabel + " | " + selectedLineSpeed + "%)");
                 if (tvLineScreenStatus != null) {
-                    tvLineScreenStatus.setText("🚀 ĐANG CHẠY DÒ LINE: " + distLabel + " | Tốc độ " + selectedLineSpeed + "% | Tự né vật cản <=25cm");
-                    tvLineScreenStatus.setTextColor(Color.parseColor("#00FF9D"));
+                    tvLineScreenStatus.setText("▶ Đang dò line: " + distLabel + " | Tốc độ " + selectedLineSpeed + "% | Né vật cản ≤ 28 cm");
+                    tvLineScreenStatus.setTextColor(COLOR_BLUE_PRIMARY);
                 }
-                Toast.makeText(this, "🚀 BẮT ĐẦU CHẠY DÒ LINE (" + distLabel + ")!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "▶ Bắt đầu chạy dò line (" + distLabel + ")", Toast.LENGTH_SHORT).show();
             });
         }
+
+        // Nút HÀNG: chưa mang hàng -> báo vật cản kế tiếp là pallet (xe tự quay đầu thọc càng nâng);
+        //           đang mang hàng -> dừng xe & hạ hàng tại chỗ.
+        View.OnClickListener cargoListener = v -> {
+            sendCommand("CARGO", "📦 HÀNG: báo pallet / hạ hàng");
+            Toast.makeText(this, "📦 Đã gửi lệnh HÀNG", Toast.LENGTH_SHORT).show();
+        };
+        if (btnLineCargo != null) btnLineCargo.setOnClickListener(cargoListener);
+        if (btnQuickCargo != null) btnQuickCargo.setOnClickListener(cargoListener);
 
         if (btnLineStop != null) {
             btnLineStop.setOnClickListener(v -> {
-                sendCommand("LINE_STOP", "DỪNG DÒ LINE");
+                sendCommand("LINE_STOP", "Đã dừng chế độ dò line");
                 if (tvLineScreenStatus != null) {
-                    tvLineScreenStatus.setText("⏹ ĐÃ DỪNG DÒ LINE (Sẵn sàng cài đặt chương trình mới)");
-                    tvLineScreenStatus.setTextColor(Color.parseColor("#FFE600"));
+                    tvLineScreenStatus.setText("■ Đã dừng dò line – sẵn sàng cài đặt hành trình mới");
+                    tvLineScreenStatus.setTextColor(COLOR_AMBER_WARN);
                 }
-                Toast.makeText(this, "⏹ Đã dừng xe dò line!", Toast.LENGTH_SHORT).show();
-            });
-        }
-
-        if (btnBackFromLine != null) {
-            btnBackFromLine.setOnClickListener(v -> {
-                sendCommand("LINE_STOP", "THOÁT CHẾ ĐỘ DÒ LINE VỀ LÁI TAY");
-                switchToCruiseMode();
+                Toast.makeText(this, "■ Đã dừng dò line", Toast.LENGTH_SHORT).show();
             });
         }
 
@@ -651,11 +749,8 @@ public class MainActivity extends AppCompatActivity {
         } else {
             try {
                 float val = Float.parseFloat(raw);
-                if (val <= 0.0f) {
-                    selectedDistanceMeters = 0.0f;
-                } else {
-                    selectedDistanceMeters = Math.max(1.0f, Math.min(999.0f, val));
-                }
+                if (val <= 0.0f) selectedDistanceMeters = 0.0f;
+                else selectedDistanceMeters = Math.max(0.5f, Math.min(999.0f, val));
             } catch (Exception e) {
                 selectedDistanceMeters = 0.0f;
             }
@@ -664,88 +759,259 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateLineDistanceSelectionUI() {
-        if (btnDist1m != null) btnDist1m.setBackgroundResource(Math.abs(selectedDistanceMeters - 1.0f) < 0.05f ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnDist2m != null) btnDist2m.setBackgroundResource(Math.abs(selectedDistanceMeters - 2.0f) < 0.05f ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnDist3m != null) btnDist3m.setBackgroundResource(Math.abs(selectedDistanceMeters - 3.0f) < 0.05f ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnDist5m != null) btnDist5m.setBackgroundResource(Math.abs(selectedDistanceMeters - 5.0f) < 0.05f ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnDist10m != null) btnDist10m.setBackgroundResource(Math.abs(selectedDistanceMeters - 10.0f) < 0.05f ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnDistInf != null) btnDistInf.setBackgroundResource(selectedDistanceMeters <= 0.0f ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
+        setPillSelected(btnDist1m,  Math.abs(selectedDistanceMeters - 1.0f) < 0.05f);
+        setPillSelected(btnDist2m,  Math.abs(selectedDistanceMeters - 2.0f) < 0.05f);
+        setPillSelected(btnDist3m,  Math.abs(selectedDistanceMeters - 3.0f) < 0.05f);
+        setPillSelected(btnDist5m,  Math.abs(selectedDistanceMeters - 5.0f) < 0.05f);
+        setPillSelected(btnDist10m, Math.abs(selectedDistanceMeters - 10.0f) < 0.05f);
+        setPillSelected(btnDistInf, selectedDistanceMeters <= 0.0f);
 
         if (tvLineSelectedDist != null) {
             if (selectedDistanceMeters <= 0.0f) {
-                tvLineSelectedDist.setText("📏 KHOẢNG CÁCH HÀNH TRÌNH: ∞ VÔ HẠN (CHẠY LIÊN TỤC)");
+                tvLineSelectedDist.setText("Quãng đường: ∞ Vô hạn (Chạy liên tục)");
             } else {
-                tvLineSelectedDist.setText(String.format(Locale.US, "📏 KHOẢNG CÁCH HÀNH TRÌNH: %.1f MÉT (ĐỦ CỰ LY TỰ DỪNG)", selectedDistanceMeters));
+                tvLineSelectedDist.setText(String.format(Locale.US, "Quãng đường: %.1f mét (Đủ cự ly tự dừng)", selectedDistanceMeters));
             }
         }
     }
 
     private void setLineSpeed(int spd) {
-        selectedLineSpeed = Math.max(30, Math.min(100, spd));
+        selectedLineSpeed = Math.max(15, Math.min(100, spd));
         if (sbLineSpeed != null) sbLineSpeed.setProgress(selectedLineSpeed);
         updateLineSpeedUI();
-        sendCommand("SPEED:" + selectedLineSpeed, "ĐẶT TỐC ĐỘ DÒ LINE: " + selectedLineSpeed + "%");
+        sendCommand("SPEED:" + selectedLineSpeed, "Tốc độ dò line: " + selectedLineSpeed + "%");
     }
 
     private void updateLineSpeedUI() {
         if (tvLineSpeedDisplay != null) {
             String desc;
-            if (selectedLineSpeed <= 45) desc = "🐢 CHẬM - BÁM CUA GẮT RẤT CHẮC";
-            else if (selectedLineSpeed <= 60) desc = "🎯 CHUẨN - ÊM & BÁM LINE TỐT NHẤT";
-            else if (selectedLineSpeed <= 75) desc = "🚗 VỪA - TỐC ĐỘ HÀNH TRÌNH";
-            else desc = "🚀 NHANH - ĐƯỜNG THẲNG DÀI";
-            tvLineSpeedDisplay.setText(String.format(Locale.getDefault(), "🚀 TỐC ĐỘ XE DÒ LINE: %d%% (%s)", selectedLineSpeed, desc));
+            if (selectedLineSpeed <= 26) desc = "Rất chậm – bám cua cực chắc";
+            else if (selectedLineSpeed <= 42) desc = "Chậm – bám line PID chuẩn nhất";
+            else if (selectedLineSpeed <= 60) desc = "Vừa – tốc độ hành trình";
+            else desc = "Nhanh – đường thẳng dài";
+            tvLineSpeedDisplay.setText(String.format(Locale.getDefault(), "Tốc độ dò line: %d%% (%s)", selectedLineSpeed, desc));
         }
-        if (btnLineSpdSlow != null) btnLineSpdSlow.setBackgroundResource(selectedLineSpeed == 40 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnLineSpdStd != null)  btnLineSpdStd.setBackgroundResource(selectedLineSpeed == 55 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnLineSpdMed != null)  btnLineSpdMed.setBackgroundResource(selectedLineSpeed == 70 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnLineSpdFast != null) btnLineSpdFast.setBackgroundResource(selectedLineSpeed == 85 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
+        setPillSelected(btnLineSpdSlow, selectedLineSpeed <= 26);
+        setPillSelected(btnLineSpdStd,  selectedLineSpeed > 26 && selectedLineSpeed <= 42);
+        setPillSelected(btnLineSpdMed,  selectedLineSpeed > 42 && selectedLineSpeed <= 60);
+        setPillSelected(btnLineSpdFast, selectedLineSpeed > 60);
     }
 
     private void updatePolarityUI() {
-        if (btnPolLow != null)  btnPolLow.setBackgroundResource(selectedPolarityMode == 0 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnPolHigh != null) btnPolHigh.setBackgroundResource(selectedPolarityMode == 1 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
-        if (btnPolAuto != null) btnPolAuto.setBackgroundResource(selectedPolarityMode == 2 ? R.drawable.btn_tag_selected : R.drawable.btn_tag_unselected);
+        setPillSelected(btnPolLow,  selectedPolarityMode == 0);
+        setPillSelected(btnPolHigh, selectedPolarityMode == 1);
+        setPillSelected(btnPolAuto, selectedPolarityMode == 2);
     }
 
     // =========================================================================
-    // ĐIỀU KHIỂN FORKLIFT MODE (ĐẦU LÀ CỘT NÂNG FOMEX)
+    // VIEW 3: FORKLIFT MODE (TIỀN TỐ FK_ ĐẢM BẢO 100% ĐẦU TIẾN = CẦN NÂNG)
     // =========================================================================
     private void setupForkliftDockingControls() {
-        setupTouchButton(btnForkForward, "F", "S", "TIẾN XỎ CÀNG VÀO PALLET");
-        setupTouchButton(btnForkBackward, "B", "S", "LÙI RÚT CÀNG KHỎI PALLET");
-        setupTouchButton(btnForkStrafeLeft, "SL", "S", "RÊ TRÁI CĂN TIM PALLET");
-        setupTouchButton(btnForkStrafeRight, "SR", "S", "RÊ PHẢI CĂN TIM PALLET");
-        setupTouchButton(btnForkRotateLeft, "TL", "S", "XOAY CĂN TRÁI");
-        setupTouchButton(btnForkRotateRight, "TR", "S", "XOAY CĂN PHẢI");
+        setupTouchButton(btnForkForward, "FK_F", "S", "Đang tiến xỏ càng vào pallet");
+        setupTouchButton(btnForkBackward, "FK_B", "S", "Đang lùi rút càng khỏi pallet");
+        setupTouchButton(btnForkStrafeLeft, "FK_SL", "S", "Đang rê trái căn tim pallet");
+        setupTouchButton(btnForkStrafeRight, "FK_SR", "S", "Đang rê phải căn tim pallet");
+        setupTouchButton(btnForkRotateLeft, "FK_TL", "S", "Đang xoay căn trái");
+        setupTouchButton(btnForkRotateRight, "FK_TR", "S", "Đang xoay căn phải");
 
-        setupTouchButton(btnForkDiagFL, "FL", "S", "XỎ LỆCH TRÁI");
-        setupTouchButton(btnForkDiagFR, "FR", "S", "XỎ LỆCH PHẢI");
-        setupTouchButton(btnForkDiagBL, "BL", "S", "RÚT LỆCH TRÁI");
-        setupTouchButton(btnForkDiagBR, "BR", "S", "RÚT LỆCH PHẢI");
+        setupTouchButton(btnForkDiagFL, "FK_FL", "S", "Đang xỏ lệch trái");
+        setupTouchButton(btnForkDiagFR, "FK_FR", "S", "Đang xỏ lệch phải");
+        setupTouchButton(btnForkDiagBL, "FK_BL", "S", "Đang rút lệch trái");
+        setupTouchButton(btnForkDiagBR, "FK_BR", "S", "Đang rút lệch phải");
 
-        btnForkStopMove.setOnClickListener(v -> sendCommand("S", "DỪNG BÁNH XE"));
+        btnForkStopMove.setOnClickListener(v -> sendCommand("S", "Đã dừng bánh xe"));
     }
 
     private void setupForkliftMasterControls() {
-        setupForkMasterButton(btnMasterForkUp, "U", "SU", "NÂNG CÀNG", "ĐANG NÂNG CÀNG (RPWM D18)...");
-        setupForkMasterButton(btnMasterForkDown, "D", "SU", "HẠ CÀNG", "ĐANG HẠ CÀNG (LPWM D19)...");
+        setupForkMasterButton(btnMasterForkUp, "U", "SU", "Đang nâng càng lên", "▲ Đang nâng càng lên...");
+        setupForkMasterButton(btnMasterForkDown, "D", "SU", "Đang hạ càng xuống", "▼ Đang hạ càng xuống...");
+        if (btnMasterForkStop != null) {
+            btnMasterForkStop.setOnClickListener(v -> {
+                if (tvForkStatusMaster != null) {
+                    tvForkStatusMaster.setText("Trạng thái: Đã dừng (Động cơ đang khóa tự hãm)");
+                    tvForkStatusMaster.setTextColor(COLOR_NAVY_DARK);
+                }
+                sendCommand("SU", "Đã dừng động cơ nâng hạ");
+            });
+        }
+    }
+
+    // =========================================================================
+    // VIEW 4: MÀN HÌNH TRAIN HYBRID (3 CỘT) & CHẠY LẠI CHƯƠNG TRÌNH FLASH
+    // =========================================================================
+    private void setupTrainScreenControls() {
+        if (btnTrainHeadCruise != null) {
+            btnTrainHeadCruise.setOnClickListener(v -> {
+                isTrainHeadFork = false;
+                updateTrainHeadUI();
+                sendCommand("MODE_CRUISE", "Train: Chọn đầu cảm biến");
+            });
+        }
+        if (btnTrainHeadFork != null) {
+            btnTrainHeadFork.setOnClickListener(v -> {
+                isTrainHeadFork = true;
+                updateTrainHeadUI();
+                sendCommand("MODE_FORK", "Train: Chọn đầu cần nâng");
+            });
+        }
+
+        setupTrainMoveButton(btnTrFwd, "F", "Tiến");
+        setupTrainMoveButton(btnTrBack, "B", "Lùi");
+        setupTrainMoveButton(btnTrStrafeL, "SL", "Trượt trái");
+        setupTrainMoveButton(btnTrStrafeR, "SR", "Trượt phải");
+        setupTrainMoveButton(btnTrRotL, "TL", "Xoay trái");
+        setupTrainMoveButton(btnTrRotR, "TR", "Xoay phải");
+        setupTrainMoveButton(btnTrDiagFL, "FL", "Tiến-Trái");
+        setupTrainMoveButton(btnTrDiagFR, "FR", "Tiến-Phải");
+        setupTrainMoveButton(btnTrDiagBL, "BL", "Lùi-Trái");
+        setupTrainMoveButton(btnTrDiagBR, "BR", "Lùi-Phải");
+        if (btnTrStop != null) btnTrStop.setOnClickListener(v -> sendCommand("S", "Đã dừng bánh xe"));
+
+        if (btnTrForkUp != null) setupTouchButton(btnTrForkUp, "U", "SU", "Train: Nâng càng");
+        if (btnTrForkDown != null) setupTouchButton(btnTrForkDown, "D", "SU", "Train: Hạ càng");
+
+        if (btnTrainSlot1 != null) btnTrainSlot1.setOnClickListener(v -> selectTrainSlot(1));
+        if (btnTrainSlot2 != null) btnTrainSlot2.setOnClickListener(v -> selectTrainSlot(2));
+        if (btnTrainSlot3 != null) btnTrainSlot3.setOnClickListener(v -> selectTrainSlot(3));
+
+        if (btnTrainLineGo != null) {
+            btnTrainLineGo.setOnClickListener(v -> {
+                isTrainHeadFork = false;
+                updateTrainHeadUI();
+                sendCommand("TRAIN_LINE_GO", "Train: Đang tự động dò line & ghi nhớ");
+                Toast.makeText(this, "⚡ Xe đang tự bám vạch đen & ghi vào chương trình Train!", Toast.LENGTH_SHORT).show();
+            });
+        }
+        if (btnTrainAutoCatch != null) {
+            btnTrainAutoCatch.setOnClickListener(v ->
+                    sendCommand("TRAIN_CATCH_TOGGLE", "Đổi chế độ tự bắt line khi quay đầu"));
+        }
+
+        if (btnPwrEco != null) {
+            btnPwrEco.setOnClickListener(v -> {
+                currentPowerLevel = 0;
+                updatePowerLevelUI();
+                sendCommand("POWER_ECO", "Lực motor: ECO tiết kiệm pin");
+            });
+        }
+        if (btnPwrStd != null) {
+            btnPwrStd.setOnClickListener(v -> {
+                currentPowerLevel = 1;
+                updatePowerLevelUI();
+                sendCommand("POWER_STD", "Lực motor: Chuẩn xe 3 kg");
+            });
+        }
+        if (btnPwrTurbo != null) {
+            btnPwrTurbo.setOnClickListener(v -> {
+                currentPowerLevel = 2;
+                updatePowerLevelUI();
+                sendCommand("POWER_TURBO", "Lực motor: Khỏe / Turbo");
+            });
+        }
+
+        if (btnTrainStart != null) {
+            btnTrainStart.setOnClickListener(v -> {
+                sendCommand("TRAIN_START:" + selectedTrainSlot, "● Đang Train Hybrid Slot " + selectedTrainSlot);
+                Toast.makeText(this, "● Đang Train Slot " + selectedTrainSlot + "! Bấm Tự dò line hoặc lái tay & nâng hạ, xong bấm Lưu lại.", Toast.LENGTH_LONG).show();
+            });
+        }
+        if (btnTrainSave != null) {
+            btnTrainSave.setOnClickListener(v -> {
+                sendCommand("TRAIN_SAVE", "💾 Đã lưu chương trình vào Flash Slot " + selectedTrainSlot);
+                Toast.makeText(this, "💾 Đã lưu chương trình vào Slot " + selectedTrainSlot + "!", Toast.LENGTH_SHORT).show();
+            });
+        }
+        if (btnTrainClear != null) {
+            btnTrainClear.setOnClickListener(v -> {
+                sendCommand("TRAIN_CLEAR:" + selectedTrainSlot, "Đã xóa chương trình Slot " + selectedTrainSlot);
+                Toast.makeText(this, "Đã xóa Slot " + selectedTrainSlot, Toast.LENGTH_SHORT).show();
+            });
+        }
+        if (btnTrainLoopToggle != null) {
+            btnTrainLoopToggle.setOnClickListener(v -> {
+                isTrainLoopEnabled = !isTrainLoopEnabled;
+                setPillSelected(btnTrainLoopToggle, isTrainLoopEnabled);
+                btnTrainLoopToggle.setText(isTrainLoopEnabled ? "🔁\nLặp" : "🔁\n1 lần");
+            });
+        }
+        if (btnTrainPlay != null) {
+            btnTrainPlay.setOnClickListener(v -> {
+                String cmd = "TRAIN_PLAY:" + selectedTrainSlot + (isTrainLoopEnabled ? ":1" : ":0");
+                sendCommand(cmd, "▶ Đang chạy chương trình Slot " + selectedTrainSlot);
+                Toast.makeText(this, "▶ Đang chạy Slot " + selectedTrainSlot + " (tự phanh & kêu bíp khi có vật cản)!", Toast.LENGTH_SHORT).show();
+            });
+        }
+        if (btnTrainStop != null) {
+            btnTrainStop.setOnClickListener(v -> {
+                sendCommand("TRAIN_STOP", "■ Đã dừng chương trình Train");
+                Toast.makeText(this, "■ Đã dừng chương trình", Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        updateTrainHeadUI();
+        updateTrainSlotUI();
+        updatePowerLevelUI();
+    }
+
+    private void updatePowerLevelUI() {
+        setPillSelected(btnPwrEco,   currentPowerLevel == 0);
+        setPillSelected(btnPwrStd,   currentPowerLevel == 1);
+        setPillSelected(btnPwrTurbo, currentPowerLevel == 2);
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void setupTrainMoveButton(Button button, final String baseCmd, final String desc) {
+        if (button == null) return;
+        button.setOnTouchListener((v, event) -> {
+            int action = event.getAction();
+            if (action == MotionEvent.ACTION_DOWN) {
+                String cmd = (isTrainHeadFork ? "FK_" : "CR_") + baseCmd;
+                sendCommand(cmd, "Train: " + desc);
+                return true;
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                sendCommand("S", "Sẵn sàng điều khiển");
+                return true;
+            }
+            return false;
+        });
+    }
+
+    private void selectTrainSlot(int slot) {
+        selectedTrainSlot = slot;
+        updateTrainSlotUI();
+        sendCommand("TRAIN_INFO:" + slot, "Chọn chương trình Slot " + slot);
+    }
+
+    private void updateTrainHeadUI() {
+        setSegmentSelected(btnTrainHeadCruise, !isTrainHeadFork);
+        setSegmentSelected(btnTrainHeadFork, isTrainHeadFork);
+    }
+
+    private void updateTrainSlotUI() {
+        setPillSelected(btnTrainSlot1, selectedTrainSlot == 1);
+        setPillSelected(btnTrainSlot2, selectedTrainSlot == 2);
+        setPillSelected(btnTrainSlot3, selectedTrainSlot == 3);
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private void setupForkMasterButton(Button button, final String pressCmd, final String releaseCmd,
                                        final String desc, final String activeText) {
+        if (button == null) return;
         button.setOnTouchListener((v, event) -> {
             int action = event.getAction();
             if (action == MotionEvent.ACTION_DOWN) {
-                tvForkStatusMaster.setText(activeText);
-                tvForkStatusMaster.setTextColor(Color.parseColor("#FFE600"));
+                if (tvForkStatusMaster != null) {
+                    tvForkStatusMaster.setText(activeText);
+                    tvForkStatusMaster.setTextColor(COLOR_BLUE_PRIMARY);
+                }
                 sendCommand(pressCmd, desc);
                 return true;
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                tvForkStatusMaster.setText("TRẠNG THÁI: SẴN SÀNG (ĐỘNG CƠ ĐANG DỪNG)");
-                tvForkStatusMaster.setTextColor(Color.parseColor("#00FF9D"));
-                sendCommand(releaseCmd, "DỪNG NÂNG HẠ");
+                if (tvForkStatusMaster != null) {
+                    tvForkStatusMaster.setText("Trạng thái: Sẵn sàng (Động cơ đang khóa tự hãm)");
+                    tvForkStatusMaster.setTextColor(COLOR_NAVY_DARK);
+                }
+                sendCommand(releaseCmd, "Sẵn sàng điều khiển");
                 return true;
             }
             return false;
@@ -753,48 +1019,30 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void triggerEmergencyStop() {
-        sendCommand("ESTOP", "!!! DỪNG KHẨN CẤP TOÀN BỘ !!!");
-        Toast.makeText(this, "🚨 ĐÃ KÍCH HOẠT DỪNG KHẨN CẤP!", Toast.LENGTH_LONG).show();
+        sendCommand("ESTOP", "");
+        setBottomStatus("ĐÃ KÍCH HOẠT DỪNG KHẨN CẤP TOÀN BỘ!", COLOR_RED_DANGER, COLOR_RED_DANGER, "!");
+        Toast.makeText(this, "⚠ Đã kích hoạt DỪNG KHẨN CẤP!", Toast.LENGTH_LONG).show();
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private void setupTouchButton(Button button, final String pressCmd, final String releaseCmd, final String desc) {
+        if (button == null) return;
         button.setOnTouchListener((v, event) -> {
             int action = event.getAction();
             if (action == MotionEvent.ACTION_DOWN) {
                 sendCommand(pressCmd, desc);
                 return true;
             } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                sendCommand(releaseCmd, "DỪNG");
+                sendCommand(releaseCmd, "Sẵn sàng điều khiển");
                 return true;
             }
             return false;
         });
     }
 
-    private void logConsole(String message) {
-        if (tvConsoleLog == null) return;
-        String time = new SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(new Date());
-        runOnUiThread(() -> {
-            CharSequence current = tvConsoleLog.getText();
-            if (current != null && current.length() > 5500) {
-                String trimmed = current.subSequence(current.length() - 3500, current.length()).toString();
-                int firstNewline = trimmed.indexOf('\n');
-                if (firstNewline != -1) {
-                    trimmed = trimmed.substring(firstNewline + 1);
-                }
-                tvConsoleLog.setText(trimmed);
-            }
-            tvConsoleLog.append("[" + time + "] " + message + "\n");
-            if (scrollConsole != null) {
-                scrollConsole.post(() -> scrollConsole.fullScroll(View.FOCUS_DOWN));
-            }
-        });
-    }
-
     private void sendCommand(final String cmd, final String description) {
         if (description != null && !description.isEmpty()) {
-            logConsole("LỆNH: " + description + " [" + cmd + "]");
+            setBottomStatus(description, COLOR_NAVY_DARK, COLOR_GREEN_DOT, "✓");
         }
         if (espClient != null) {
             espClient.sendCommand(cmd, null);
@@ -802,7 +1050,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // =========================================================================
-    // ĐỌC TRẠNG THÁI ESP32 THỜI GIAN THỰC (5 MẮT LINE, SIÊU ÂM, SERVO, HÀNH TRÌNH)
+    // ĐỌC TELEMETRY THỜI GIAN THỰC TỪ ESP32 (5 MẮT LINE, SIÊU ÂM, TRAIN, ĐÈN)
     // =========================================================================
     private void startTelemetryPolling() {
         if (isTelemetryRunning) return;
@@ -829,16 +1077,29 @@ public class MainActivity extends AppCompatActivity {
         telemetryHandler.postDelayed(pollRunnable, 500);
     }
 
-    private void updateEyeBox(TextView tv, String label, int isBlack, boolean isCenter) {
+    private void updateEyeBox(TextView tv, String label, int isBlack) {
         if (tv == null) return;
         if (isBlack == 1) {
             tv.setBackgroundResource(R.drawable.btn_tag_selected);
-            tv.setTextColor(Color.parseColor("#00FF9D"));
+            tv.setTextColor(COLOR_WHITE);
             tv.setText(label + "\n● ĐEN");
         } else {
             tv.setBackgroundResource(R.drawable.btn_tag_unselected);
-            tv.setTextColor(Color.parseColor(isCenter ? "#38BDF8" : "#94A3B8"));
-            tv.setText(label + "\n○ TRẮNG");
+            tv.setTextColor(COLOR_NAVY_DARK);
+            tv.setText(label + "\n○ Trắng");
+        }
+    }
+
+    private void applyDistanceBoxStyle(int bgRes, int fgColor, String distStr, String statusStr) {
+        if (layoutDistanceBox != null) layoutDistanceBox.setBackgroundResource(bgRes);
+        if (tvDistIcon != null) tvDistIcon.setTextColor(fgColor);
+        if (tvBigDistance != null) {
+            tvBigDistance.setText(distStr);
+            tvBigDistance.setTextColor(fgColor);
+        }
+        if (tvRadarSafetyText != null) {
+            tvRadarSafetyText.setText(statusStr);
+            tvRadarSafetyText.setTextColor(fgColor);
         }
     }
 
@@ -851,95 +1112,164 @@ public class MainActivity extends AppCompatActivity {
             int servoAngle = json.optInt("servo", 90);
             boolean obstacle = json.optBoolean("obstacle", false);
 
+            // 1. Khoảng cách HC-SR04 (Box xanh lá nhạt khi thoáng / hồng đỏ khi có vật cản!)
             if (dist > 0 && dist < 300) {
-                String distText = dist + " CM";
-                tvBigDistance.setText(distText);
-                tvRadarDistance.setText("📡 RADAR: " + distText + " (" + servoAngle + "°)");
-
+                String distText = dist + " cm";
                 if (tvLineRadarFront != null) {
-                    tvLineRadarFront.setText("📡 VẬT CẢN TRƯỚC: " + distText + " (Servo " + servoAngle + "°)");
-                    tvLineRadarFront.setTextColor(Color.parseColor(dist <= 25 ? "#FF0055" : "#00FF9D"));
+                    tvLineRadarFront.setText("📡 Vật cản trước: " + distText + " (Servo " + servoAngle + "°)");
+                    tvLineRadarFront.setTextColor((dist <= 28 || obstacle) ? COLOR_RED_DANGER : COLOR_GREEN_OK);
                 }
 
-                if (dist <= 25 || obstacle) {
-                    tvRadarDistance.setTextColor(Color.parseColor("#FF0055"));
-                    tvBigDistance.setTextColor(Color.parseColor("#FF0055"));
-                    tvRadarSafetyText.setText("🚨 CẢNH BÁO: VẬT CẢN <=25CM! (Góc " + servoAngle + "°)");
-                    tvRadarSafetyText.setTextColor(Color.parseColor("#FF0055"));
+                if (dist <= 28 || obstacle) {
+                    applyDistanceBoxStyle(R.drawable.box_distance_danger, COLOR_RED_DANGER,
+                            distText, "Vật cản gần!");
                 } else {
-                    tvRadarDistance.setTextColor(Color.parseColor("#00FF9D"));
-                    tvBigDistance.setTextColor(Color.parseColor("#00FF9D"));
-                    tvRadarSafetyText.setText("✅ ĐƯỜNG THOÁNG: " + distText + " | SERVO: " + servoAngle + "°");
-                    tvRadarSafetyText.setTextColor(Color.parseColor("#00FF9D"));
+                    applyDistanceBoxStyle(R.drawable.box_distance_safe, COLOR_GREEN_OK,
+                            distText, "Đường thông thoáng");
                 }
             } else if (dist == 300) {
-                tvBigDistance.setText(">300 CM");
-                tvBigDistance.setTextColor(Color.parseColor("#00FF9D"));
-                tvRadarDistance.setText("📡 RADAR: >300 CM (" + servoAngle + "°)");
-                tvRadarDistance.setTextColor(Color.parseColor("#00FF9D"));
-                tvRadarSafetyText.setText("✅ ĐƯỜNG THOÁNG (>3 Mét)");
-                tvRadarSafetyText.setTextColor(Color.parseColor("#00FF9D"));
+                applyDistanceBoxStyle(R.drawable.box_distance_safe, COLOR_GREEN_OK,
+                        ">300 cm", "Đường thông thoáng");
                 if (tvLineRadarFront != null) {
-                    tvLineRadarFront.setText("📡 VẬT CẢN TRƯỚC: >300 CM (Đường trống)");
-                    tvLineRadarFront.setTextColor(Color.parseColor("#00FF9D"));
+                    tvLineRadarFront.setText("📡 Vật cản trước: >300 cm (Đường trống)");
+                    tvLineRadarFront.setTextColor(COLOR_GREEN_OK);
                 }
             } else {
-                tvBigDistance.setText("CHƯA CẮM");
-                tvBigDistance.setTextColor(Color.parseColor("#94A3B8"));
-                tvRadarDistance.setText("📡 RADAR: CHƯA CÓ XUNG (D5/D17)");
-                tvRadarDistance.setTextColor(Color.parseColor("#94A3B8"));
-                tvRadarSafetyText.setText("⚪ Cảm biến HC-SR04 chưa nhận phản hồi");
-                tvRadarSafetyText.setTextColor(Color.parseColor("#94A3B8"));
+                applyDistanceBoxStyle(R.drawable.box_distance_idle, COLOR_SLATE_MUTED,
+                        "-- cm", "Chưa nhận HC-SR04");
                 if (tvLineRadarFront != null) {
-                    tvLineRadarFront.setText("📡 VẬT CẢN TRƯỚC: CHƯA NHẬN XUNG ECHO");
-                    tvLineRadarFront.setTextColor(Color.parseColor("#94A3B8"));
+                    tvLineRadarFront.setText("📡 Vật cản trước: Chưa nhận xung Echo");
+                    tvLineRadarFront.setTextColor(COLOR_SLATE_MUTED);
                 }
             }
 
-            // Cập nhật khoảng cách 2 bên do Servo quét
+            // 2. Kết quả quét Servo Trái / Phải
             int distL = json.optInt("distL", 999);
             int distR = json.optInt("distR", 999);
-            String strL = (distL > 0 && distL < 999) ? (distL + "cm") : "--";
-            String strR = (distR > 0 && distR < 999) ? (distR + "cm") : "--";
-
-            if (tvRadarLeft != null) {
-                tvRadarLeft.setText("⬅️ T: " + strL);
-                tvRadarLeft.setTextColor((distL > 0 && distL <= 25) ? Color.parseColor("#FF0055") : Color.parseColor("#00F0FF"));
-            }
-            if (tvRadarRight != null) {
-                tvRadarRight.setText("➡️ P: " + strR);
-                tvRadarRight.setTextColor((distR > 0 && distR <= 25) ? Color.parseColor("#FF0055") : Color.parseColor("#00F0FF"));
-            }
+            String strL = (distL > 0 && distL < 999) ? (distL + " cm") : "--";
+            String strR = (distR > 0 && distR < 999) ? (distR + " cm") : "--";
             if (tvLineRadarLeftRight != null) {
-                tvLineRadarLeftRight.setText("⬅ Trái: " + strL + " | Phải: " + strR + " ➡");
+                tvLineRadarLeftRight.setText("Trái: " + strL + " | Phải: " + strR);
             }
 
-            // Cập nhật tiến độ quãng đường và trạng thái dò line
+            // 3. Đồng bộ trạng thái Đèn tín hiệu
+            if (json.has("light")) {
+                boolean espLight = json.optBoolean("light", false);
+                if (espLight != isLightOn) {
+                    isLightOn = espLight;
+                    updateLightButtonUI();
+                }
+            }
+
+            // 4. Tiến độ & trạng thái Dò Line
             double lineDist = json.optDouble("lineDist", 0.0);
             double lineTarget = json.optDouble("lineTarget", 0.0);
             String lineStateStr = json.optString("lineState", "");
             boolean lineRun = json.optBoolean("lineRun", false);
 
+            if (layoutCruiseView.getVisibility() == View.VISIBLE) {
+                setSegmentSelected(btnModeManual, !lineRun);
+                setSegmentSelected(btnModeAutoLine, lineRun);
+            }
+
             if (tvLineDistanceProgress != null) {
                 String targetTxt = (lineTarget > 0.05)
-                        ? String.format(Locale.US, "%.1f MÉT", lineTarget)
-                        : "∞ VÔ HẠN";
+                        ? String.format(Locale.US, "%.1f m", lineTarget)
+                        : "∞ Vô hạn";
                 tvLineDistanceProgress.setText(String.format(Locale.US,
-                        "📏 HÀNH TRÌNH ĐÃ ĐI: %.2f MÉT / MỤC TIÊU: %s", lineDist, targetTxt));
+                        "📏 Hành trình đã đi: %.2f m / Mục tiêu: %s", lineDist, targetTxt));
             }
             if (tvLineScreenStatus != null && !lineStateStr.isEmpty()) {
                 tvLineScreenStatus.setText(lineStateStr);
-                tvLineScreenStatus.setTextColor(Color.parseColor(lineRun ? "#00FF9D" : "#38BDF8"));
+                tvLineScreenStatus.setTextColor(lineRun ? COLOR_BLUE_PRIMARY : COLOR_SLATE_MUTED);
             }
 
-            // Tự động in kết quả quét ra Terminal nếu có thông điệp radar mới
+            // 5. Trạng thái TRAIN HYBRID, lực motor 3kg & Phanh vật cản BÍP-BÍP
+            int pwrLvl = json.optInt("powerLevel", 1);
+            if (pwrLvl != currentPowerLevel) {
+                currentPowerLevel = pwrLvl;
+                updatePowerLevelUI();
+            }
+
+            boolean trainRec = json.optBoolean("trainRec", false);
+            boolean trainLineRec = json.optBoolean("trainLineRec", false);
+            boolean trainAutoCatch = json.optBoolean("trainAutoCatch", true);
+            boolean trainPlay = json.optBoolean("trainPlay", false);
+            boolean trainObsPaused = json.optBoolean("trainObsPaused", false);
+            String trainStat = json.optString("trainStatus", "");
+            String trainLst = json.optString("trainList", "");
+
+            if (btnTrainAutoCatch != null) {
+                btnTrainAutoCatch.setText(trainAutoCatch ? "🎯 Tự bắt line khi quay đầu: BẬT" : "⚪ Tự bắt line khi quay đầu: TẮT");
+                setPillSelected(btnTrainAutoCatch, trainAutoCatch);
+            }
+            if (btnTrainLineGo != null) {
+                btnTrainLineGo.setText(trainLineRec ? "⚡ Đang tự dò line & ghi nhớ..." : "⚡ Tự dò line (Ghi Train)");
+            }
+
+            if (tvTrainObsBanner != null) {
+                tvTrainObsBanner.setVisibility(trainObsPaused ? View.VISIBLE : View.GONE);
+                if (trainObsPaused) {
+                    tvTrainObsBanner.setText("🚨 VẬT CẢN TRƯỚC MẶT (" + dist + " cm) -> PHANH KHẨN & BÍP BÍP!");
+                }
+            }
+            if (trainObsPaused && alarmToneGen != null) {
+                long nowMs = System.currentTimeMillis();
+                if (nowMs - lastBeepTimeMs >= 420) {
+                    lastBeepTimeMs = nowMs;
+                    try {
+                        alarmToneGen.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 180);
+                    } catch (Exception ignored) {}
+                }
+            }
+
+            if (tvTrainStatus != null && !trainStat.isEmpty()) {
+                tvTrainStatus.setText(trainStat);
+                if (trainObsPaused || trainRec) tvTrainStatus.setTextColor(COLOR_RED_DANGER);
+                else if (trainPlay) tvTrainStatus.setTextColor(COLOR_BLUE_PRIMARY);
+                else tvTrainStatus.setTextColor(COLOR_NAVY_DARK);
+            }
+            if (tvTrainStepsList != null && !trainLst.isEmpty()) {
+                tvTrainStepsList.setText(trainLst);
+            }
+            if (json.has("slotCounts")) {
+                JSONArray sc = json.getJSONArray("slotCounts");
+                if (sc.length() == 3) {
+                    if (btnTrainSlot1 != null) btnTrainSlot1.setText("CT 1 (" + sc.getInt(0) + ")");
+                    if (btnTrainSlot2 != null) btnTrainSlot2.setText("CT 2 (" + sc.getInt(1) + ")");
+                    if (btnTrainSlot3 != null) btnTrainSlot3.setText("CT 3 (" + sc.getInt(2) + ")");
+                }
+            }
+
+            // Thanh trạng thái chân trang
+            if (trainObsPaused) {
+                setBottomStatus("VẬT CẢN TRƯỚC MẶT (" + dist + " cm) — ĐÃ PHANH KHẨN & KÊU BÍP BÍP!",
+                        COLOR_RED_DANGER, COLOR_RED_DANGER, "!");
+            } else if (trainRec) {
+                setBottomStatus("Đang ghi chương trình Train Slot " + selectedTrainSlot + (trainLineRec ? " (Tự dò line)" : ""),
+                        COLOR_RED_DANGER, COLOR_RED_DANGER, "●");
+            } else if (trainPlay) {
+                setBottomStatus(trainStat.isEmpty() ? "Đang chạy chương trình Train Slot " + selectedTrainSlot : trainStat,
+                        COLOR_BLUE_PRIMARY, COLOR_BLUE_PRIMARY, "▶");
+            } else if (lineRun) {
+                setBottomStatus("Đang tự động dò line 5 mắt (HC-SR04: " + (dist < 300 ? dist + " cm" : ">300 cm") + ")",
+                        COLOR_BLUE_PRIMARY, COLOR_BLUE_PRIMARY, "▶");
+            }
+
+            // Tự đồng bộ chế độ Forklift nếu ESP32 vừa khởi động lại trong khi App đang mở tab Nâng hạ
+            String espMode = json.optString("mode", "CRUISE");
+            if (layoutForkliftView != null && layoutForkliftView.getVisibility() == View.VISIBLE
+                    && !"FORKLIFT".equals(espMode) && !trainPlay) {
+                espClient.sendCommand("MODE_FORK", null);
+            }
+
             String radarMsg = json.optString("radarMsg", "");
             if (!radarMsg.isEmpty() && !radarMsg.equals(lastRadarMsg)) {
                 lastRadarMsg = radarMsg;
-                logConsole(radarMsg);
+                setBottomStatus(radarMsg, COLOR_NAVY_DARK, COLOR_BLUE_PRIMARY, "◎");
             }
 
-            // Cập nhật 5 mắt cảm biến Dò line thời gian thực (S1=D34, S2=D35, S3=D21, S4=D22, S5=D23)
+            // 6. Cập nhật 5 mắt cảm biến Dò line (S1=D34, S2=D35, S3=D21, S4=D22, S5=D23)
             if (json.has("s")) {
                 JSONArray sArr = json.getJSONArray("s");
                 if (sArr.length() == 5) {
@@ -949,37 +1279,41 @@ public class MainActivity extends AppCompatActivity {
                     int s4 = sArr.getInt(3);
                     int s5 = sArr.getInt(4);
 
-                    updateEyeBox(tvEyeS1, "S1 (D34)\nTRÁI NGOÀI", s1, false);
-                    updateEyeBox(tvEyeS2, "S2 (D35)\nTRÁI GIỮA",  s2, false);
-                    updateEyeBox(tvEyeS3, "🎯 S3 (D21)\nTÂM GIỮA", s3, true);
-                    updateEyeBox(tvEyeS4, "S4 (D22)\nPHẢI GIỮA",  s4, false);
-                    updateEyeBox(tvEyeS5, "S5 (D23)\nPHẢI NGOÀI", s5, false);
+                    updateEyeBox(tvEyeS1, "S1", s1);
+                    updateEyeBox(tvEyeS2, "S2", s2);
+                    updateEyeBox(tvEyeS3, "🎯 S3", s3);
+                    updateEyeBox(tvEyeS4, "S4", s4);
+                    updateEyeBox(tvEyeS5, "S5", s5);
 
                     if (tvLineCenteringStatus != null) {
                         if (s3 == 1 && s2 == 0 && s4 == 0) {
-                            tvLineCenteringStatus.setText("✅ TÂM LINE ĐANG Ở CHÍNH GIỮA (S3 - D21) -> XE ĐI THẲNG");
-                            tvLineCenteringStatus.setTextColor(Color.parseColor("#00FF9D"));
+                            tvLineCenteringStatus.setText("✓ Tâm line ở chính giữa (S3 – D21) → Xe đi thẳng");
+                            tvLineCenteringStatus.setTextColor(COLOR_GREEN_OK);
                         } else if (s1 == 1 || s2 == 1) {
-                            tvLineCenteringStatus.setText("⬅️ VẠCH LỆCH BÊN TRÁI (S1/S2) -> BÁNH XE CĂN TRÁI VỀ GIỮA");
-                            tvLineCenteringStatus.setTextColor(Color.parseColor("#FFE600"));
+                            tvLineCenteringStatus.setText("⬅ Vạch lệch trái (S1/S2) → Bánh xe căn trái về tâm");
+                            tvLineCenteringStatus.setTextColor(COLOR_AMBER_WARN);
                         } else if (s4 == 1 || s5 == 1) {
-                            tvLineCenteringStatus.setText("➡️ VẠCH LỆCH BÊN PHẢI (S4/S5) -> BÁNH XE CĂN PHẢI VỀ GIỮA");
-                            tvLineCenteringStatus.setTextColor(Color.parseColor("#FFE600"));
+                            tvLineCenteringStatus.setText("➡ Vạch lệch phải (S4/S5) → Bánh xe căn phải về tâm");
+                            tvLineCenteringStatus.setTextColor(COLOR_AMBER_WARN);
                         } else {
-                            tvLineCenteringStatus.setText("⚪ CHƯA THẤY VẠCH ĐEN (Đặt mắt giữa S3 - D21 lên vạch đen)");
-                            tvLineCenteringStatus.setTextColor(Color.parseColor("#94A3B8"));
+                            tvLineCenteringStatus.setText("Đặt mắt giữa S3 (D21) lên vạch băng dính đen");
+                            tvLineCenteringStatus.setTextColor(COLOR_SLATE_MUTED);
                         }
                     }
 
+                    String sVisual = String.format(Locale.getDefault(),
+                            "5 Mắt: [%s %s %s %s %s]",
+                            s1 == 1 ? "■" : "□",
+                            s2 == 1 ? "■" : "□",
+                            s3 == 1 ? "▲" : "△",
+                            s4 == 1 ? "■" : "□",
+                            s5 == 1 ? "■" : "□");
                     if (tvLineMissionStatus != null) {
-                        String sVisual = String.format(Locale.getDefault(),
-                                "5 Mắt: [%s %s %s %s %s]",
-                                s1 == 1 ? "■" : "□",
-                                s2 == 1 ? "■" : "□",
-                                s3 == 1 ? "▲" : "△",
-                                s4 == 1 ? "■" : "□",
-                                s5 == 1 ? "■" : "□");
-                        tvLineMissionStatus.setText((lineRun ? "⚡ ĐANG CHẠY | " : "Sẵn sàng | ") + sVisual);
+                        tvLineMissionStatus.setText(lineRun ? ("〰  Dò line (" + sVisual + ")") : "〰  Dò line");
+                    }
+                    if (tvTrainEyesMini != null) {
+                        tvTrainEyesMini.setText(sVisual);
+                        tvTrainEyesMini.setTextColor((s3 == 1) ? COLOR_GREEN_OK : COLOR_NAVY_DARK);
                     }
                 }
             }
@@ -1000,6 +1334,9 @@ public class MainActivity extends AppCompatActivity {
         etPort.setText(String.valueOf(espClient.getPort()));
 
         AlertDialog dialog = builder.create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
 
         btnTestConn.setOnClickListener(v -> {
             String testIp = etIp.getText().toString().trim();
@@ -1038,6 +1375,10 @@ public class MainActivity extends AppCompatActivity {
         telemetryHandler.removeCallbacksAndMessages(null);
         if (espClient != null) {
             espClient.shutdown();
+        }
+        if (alarmToneGen != null) {
+            try { alarmToneGen.release(); } catch (Exception ignored) {}
+            alarmToneGen = null;
         }
     }
 }

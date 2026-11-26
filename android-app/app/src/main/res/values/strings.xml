@@ -1,9 +1,9 @@
 <resources>
-    <string name="app_name">AGV Forklift</string>
-    <string name="app_title">AGV FORKLIFT // CYBERNETIC OS</string>
-    <string name="status_connected">ONLINE</string>
-    <string name="status_disconnected">OFFLINE</string>
-    <string name="status_connecting">CONNECTING…</string>
+    <string name="app_name">AGV Control</string>
+    <string name="app_title">AGV CONTROL</string>
+    <string name="status_connected">Đã kết nối</string>
+    <string name="status_disconnected">Chưa kết nối</string>
+    <string name="status_connecting">Đang kết nối…</string>
     
     <!-- Mecanum Directions -->
     <string name="btn_forward">▲ TIẾN</string>

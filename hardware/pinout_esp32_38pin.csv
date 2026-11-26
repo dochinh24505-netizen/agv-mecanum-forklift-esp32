@@ -1,21 +1,22 @@
 Module,Module_Pin,ESP32_GPIO,Signal_Type,Power_Rail,Notes
-L298N_1_Rear_Fork,IN1,GPIO13,PWM_OUT (LEDC Ch0),12V_VS / 5V_VSS,Banh sau trai (BL) - Tien; giu jumper ENA
-L298N_1_Rear_Fork,IN2,GPIO12,PWM_OUT (LEDC Ch1),12V_VS / 5V_VSS,Banh sau trai (BL) - Lui
-L298N_1_Rear_Fork,IN3,GPIO27,PWM_OUT (LEDC Ch2),12V_VS / 5V_VSS,Banh sau phai (BR) - Tien; giu jumper ENB
-L298N_1_Rear_Fork,IN4,GPIO14,PWM_OUT (LEDC Ch3),12V_VS / 5V_VSS,Banh sau phai (BR) - Lui
-L298N_2_Front_Line,IN1,GPIO26,PWM_OUT (LEDC Ch4),12V_VS / 5V_VSS,Banh truoc trai (FL) - Tien; giu jumper ENA
-L298N_2_Front_Line,IN2,GPIO25,PWM_OUT (LEDC Ch5),12V_VS / 5V_VSS,Banh truoc trai (FL) - Lui
-L298N_2_Front_Line,IN3,GPIO33,PWM_OUT (LEDC Ch6),12V_VS / 5V_VSS,Banh truoc phai (FR) - Tien; giu jumper ENB
-L298N_2_Front_Line,IN4,GPIO32,PWM_OUT (LEDC Ch7),12V_VS / 5V_VSS,Banh truoc phai (FR) - Lui
-BTS7960_43A_Lift,RPWM,GPIO18,DIGITAL_OUT,12V_B+ / 3.3V_VCC,Nang cang len (JGY-370)
-BTS7960_43A_Lift,LPWM,GPIO19,DIGITAL_OUT,12V_B+ / 3.3V_VCC,Ha cang xuong (JGY-370)
+L298N_1_Rear_Fork,IN1,GPIO13,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh sau trai (BL) - Tien; giu jumper ENA
+L298N_1_Rear_Fork,IN2,GPIO12,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh sau trai (BL) - Lui (strapping pin)
+L298N_1_Rear_Fork,IN3,GPIO27,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh sau phai (BR) - Tien; giu jumper ENB
+L298N_1_Rear_Fork,IN4,GPIO14,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh sau phai (BR) - Lui
+L298N_2_Front_Line,IN1,GPIO26,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh truoc trai (FL) - Tien; giu jumper ENA
+L298N_2_Front_Line,IN2,GPIO25,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh truoc trai (FL) - Lui
+L298N_2_Front_Line,IN3,GPIO33,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh truoc phai (FR) - Tien; giu jumper ENB
+L298N_2_Front_Line,IN4,GPIO32,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh truoc phai (FR) - Lui
+BTS7960_43A_Lift,RPWM,GPIO18,PWM_OUT (LEDC Ch8),12V_Pin2_B+ / 3.3V_VCC,Nang cang len - khoi dong mem PWM 135->238 (JGY-370)
+BTS7960_43A_Lift,LPWM,GPIO19,PWM_OUT (LEDC Ch9),12V_Pin2_B+ / 3.3V_VCC,Ha cang xuong - bao ve qua thoi gian 18s
 BTS7960_43A_Lift,R_EN & L_EN,3V3 Rail,ENABLE_HIGH,3.3V,Noi chung len hang 3.3V mo cau H
 HC-SR04_Ultrasonic,TRIG,GPIO5,DIGITAL_OUT,5V_XL4016,Phat xung Trigger 10us moi 45ms
-HC-SR04_Ultrasonic,ECHO,GPIO17,DIGITAL_IN,5V->3.23V,Bat buoc qua chia ap 1.8kOhm / 3.3kOhm
-Servo_SG90_Radar,Signal,GPIO15,PWM_OUT (50Hz Ch10),5V_XL4016,Quet 3 huong 30/90/150 do; tu ngat xung giu sau 360ms
+HC-SR04_Ultrasonic,ECHO,GPIO17,DIGITAL_IN,5V->3.33V,Bat buoc qua cau chia ap 1kOhm / 2kOhm
+Servo_MG90S_Radar,Signal,GPIO15,PWM_OUT (50Hz Ch10),5V_XL4016,Quet 3 huong 30/90/150 do; tu ngat xung giu sau 360ms (strapping pin)
 TCRT5000L_5Eye,OUT1 (Trai ngoai),GPIO34,DIGITAL_IN (Input-Only),3.3V,Bang dinh den = HIGH (1)
 TCRT5000L_5Eye,OUT2 (Trai giua),GPIO35,DIGITAL_IN (Input-Only),3.3V,Bang dinh den = HIGH (1)
 TCRT5000L_5Eye,OUT3 (Chinh giua),GPIO21,DIGITAL_IN,3.3V,Mat chuan khoa tam duong line
 TCRT5000L_5Eye,OUT4 (Phai giua),GPIO22,DIGITAL_IN,3.3V,Bang dinh den = HIGH (1)
 TCRT5000L_5Eye,OUT5 (Phai ngoai),GPIO23,DIGITAL_IN,3.3V,Bang dinh den = HIGH (1)
-Aux_Reserved,Buzzer / LED,GPIO4 / GPIO2,LOCKED_LOW,N/A,Chua lap thiet bi - khoa cung 0V trong code
+Buzzer_Alert,Positive (+),GPIO4,DIGITAL_OUT,3.3V,Coi bao BIP-BIP khi phat hien vat can o che do Train / Phanh gap
+Headlight_LED,Positive (+),GPIO2,DIGITAL_OUT,3.3V,Den chieu sang / bao hieu (khoa LOW khi khoi dong)
