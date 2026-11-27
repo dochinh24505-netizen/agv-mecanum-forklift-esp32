@@ -3,12 +3,12 @@
  * ĐỒ ÁN 2: HỆ THỐNG ĐIỀU KHIỂN XE AGV MECANUM FORKLIFT
  * PHIÊN BẢN CHuyên SÂU: BÁM BĂNG DÍNH ĐEN 5 MẮT + RADAR HC-SR04 CHỐNG VA CHẠM
  * =============================================================================
- * 1. BÁM BĂNG DÍNH ĐEN (TCRT5000L 5 MẮT: D34, D35, D21, D22, D23):
+ * 1. BÁM BĂNG DÍNH ĐEN (TCRT5000L 5 MẮT: D34, D35, D36(SP), D22, D23):
  *    - Tự động nhận diện chuẩn mức logic băng dính đen (Mặc định TCRT5000L:
  *      Băng dính đen = HIGH (1), Nền gạch/trắng = LOW (0), kèm thuật toán tự
  *      nhận diện nhóm thiểu số 1-2 mắt đè vạch để không bao giờ bị ngược).
  *    - Khi lệch sang mắt S2/S1 (Trái) hoặc S4/S5 (Phải), xe xoay tâm tại chỗ
- *      đưa mắt giữa S3 (D21) về đúng băng dính đen rồi mới tiến -> Không bao
+ *      đưa mắt giữa S3 (D36/SP) về đúng băng dính đen rồi mới tiến -> Không bao
  *      giờ bị văng khỏi băng dính đen.
  *
  * 2. SIÊU ÂM HC-SR04 SIÊU NHẠY (QUÉT 45ms/LẦN) & CHU TRÌNH NÉ VẬT CẢN CHUẨN:
@@ -70,6 +70,10 @@ const int MOTOR_PINS[4][2] = {
 #define FORK_UP_PIN   18 // RPWM: Nâng càng (GPIO18)
 #define FORK_DOWN_PIN 19 // LPWM: Hạ càng   (GPIO19)
 
+// Công tắc hành trình 2 đầu cột nâng (KW12-3: C -> GND, NO -> GPIO, INPUT_PULLUP -> Chạm = LOW)
+#define FORK_LIMIT_UP_PIN   21 // Công tắc hành trình TRÊN (GPIO21) - chạm = dừng & khóa NÂNG
+#define FORK_LIMIT_DOWN_PIN 16 // Công tắc hành trình DƯỚI (GPIO16) - chạm = dừng & khóa HẠ
+
 // Cảm biến Siêu âm HC-SR04 & Động cơ Servo Quét Radar
 #define TRIG_PIN   5  // GPIO5
 #define ECHO_PIN   17 // GPIO17 (qua chia áp)
@@ -78,7 +82,7 @@ const int MOTOR_PINS[4][2] = {
 // Cảm biến Dò Line 5 Mắt TCRT5000L
 #define LINE_S1_PIN 34 // OUT1 – Trái ngoài (GPIO34)
 #define LINE_S2_PIN 35 // OUT2 – Trái giữa  (GPIO35)
-#define LINE_S3_PIN 21 // OUT3 – Chính giữa (GPIO21)
+#define LINE_S3_PIN 36 // OUT3 – Chính giữa (GPIO36 / SP - dời từ D21 để nhường cho công tắc hành trình TRÊN)
 #define LINE_S4_PIN 22 // OUT4 – Phải giữa  (GPIO22)
 #define LINE_S5_PIN 23 // OUT5 – Phải ngoài (GPIO23)
 
@@ -192,6 +196,16 @@ unsigned long lastForkRampTime = 0;
 unsigned long forkJogUntil = 0;
 const unsigned long FORK_MAX_RUN_MS = 18000;
 const unsigned long FORK_JOG_MS     = 300;
+
+// Trạng thái công tắc hành trình 2 đầu nâng hạ (có lọc chống nhiễu / chống dội 20ms)
+bool          forkLimitUpHit         = false;
+bool          forkLimitDownHit       = false;
+bool          forkLimitUpRawPrev     = false;
+bool          forkLimitDownRawPrev   = false;
+unsigned long forkLimitUpChangedAt   = 0;
+unsigned long forkLimitDownChangedAt = 0;
+unsigned long lastForkLimitBeepMs    = 0;
+const unsigned long FORK_LIMIT_DEBOUNCE_MS = 20;
 
 // Còi cảnh báo Buzzer (GPIO4) kêu BÍP-BÍP & Đèn LED (GPIO2) nhấp nháy đồng bộ theo nhịp còi
 unsigned long buzzerShortBeepUntil = 0;
@@ -508,6 +522,51 @@ void configureLinePins() {
   pinMode(LINE_S3_PIN, INPUT);
   pinMode(LINE_S4_PIN, INPUT);
   pinMode(LINE_S5_PIN, INPUT);
+}
+
+void configureForkLimitPins() {
+  pinMode(FORK_LIMIT_UP_PIN, INPUT_PULLUP);
+  pinMode(FORK_LIMIT_DOWN_PIN, INPUT_PULLUP);
+  delayMicroseconds(100);
+  bool rawUp = (digitalRead(FORK_LIMIT_UP_PIN) == LOW);
+  bool rawDn = (digitalRead(FORK_LIMIT_DOWN_PIN) == LOW);
+  forkLimitUpHit = forkLimitUpRawPrev = rawUp;
+  forkLimitDownHit = forkLimitDownRawPrev = rawDn;
+  unsigned long now = millis();
+  forkLimitUpChangedAt = now;
+  forkLimitDownChangedAt = now;
+}
+
+void updateForkLimitSwitches() {
+  unsigned long now = millis();
+  bool rawUp = (digitalRead(FORK_LIMIT_UP_PIN) == LOW);
+  bool rawDn = (digitalRead(FORK_LIMIT_DOWN_PIN) == LOW);
+
+  if (rawUp != forkLimitUpRawPrev) {
+    forkLimitUpRawPrev = rawUp;
+    forkLimitUpChangedAt = now;
+  } else if (rawUp != forkLimitUpHit && (now - forkLimitUpChangedAt >= FORK_LIMIT_DEBOUNCE_MS)) {
+    forkLimitUpHit = rawUp;
+    Serial.printf("[HÀNH TRÌNH] Công tắc TRÊN (D%d): %s\n", FORK_LIMIT_UP_PIN, forkLimitUpHit ? "CHẠM ĐỈNH (KHÓA NÂNG)" : "NHẢ");
+  }
+
+  if (rawDn != forkLimitDownRawPrev) {
+    forkLimitDownRawPrev = rawDn;
+    forkLimitDownChangedAt = now;
+  } else if (rawDn != forkLimitDownHit && (now - forkLimitDownChangedAt >= FORK_LIMIT_DEBOUNCE_MS)) {
+    forkLimitDownHit = rawDn;
+    Serial.printf("[HÀNH TRÌNH] Công tắc DƯỚI (D%d): %s\n", FORK_LIMIT_DOWN_PIN, forkLimitDownHit ? "CHẠM ĐÁY (KHÓA HẠ)" : "NHẢ");
+  }
+}
+
+bool isForkAtTop() {
+  updateForkLimitSwitches();
+  return forkLimitUpHit;
+}
+
+bool isForkAtBottom() {
+  updateForkLimitSwitches();
+  return forkLimitDownHit;
 }
 
 // Đọc siêu âm HC-SR04 siêu nhạy (cho phép rút ngắn timeout khi đang dò line để không làm trễ vòng PD)
@@ -1455,7 +1514,7 @@ void updateAutoLineEngine() {
 
   int s1 = lineSensorVal[0]; // Trái ngoài (GPIO34)
   int s2 = lineSensorVal[1]; // Trái giữa  (GPIO35)
-  int s3 = lineSensorVal[2]; // Chính giữa (GPIO21)
+  int s3 = lineSensorVal[2]; // Chính giữa (GPIO36 / SP)
   int s4 = lineSensorVal[3]; // Phải giữa  (GPIO22)
   int s5 = lineSensorVal[4]; // Phải ngoài (GPIO23)
   int activeCount = s1 + s2 + s3 + s4 + s5;
@@ -2080,7 +2139,7 @@ void updateAutoLineEngine() {
       unsigned long el = now - lineStateStartTime;
       if (el < 300) { stopAllMotors(); break; }
       if (!missionLiftStarted) { forkJogUntil = 0; liftUp(); missionLiftStarted = true; }
-      if (el >= 300UL + (unsigned long)tuneLiftMs) {
+      if ((el >= 300UL + (unsigned long)tuneLiftMs) || (missionLiftStarted && isForkAtTop())) {
         stopForklift();
         cargoCarrying = true;
         cargoCarryStartMs = now;
@@ -2125,7 +2184,7 @@ void updateAutoLineEngine() {
     }
 
     case LINE_DROP_LOWER: {
-      if (now - lineStateStartTime >= (unsigned long)tuneLiftMs + 800UL) {
+      if ((now - lineStateStartTime >= (unsigned long)tuneLiftMs + 800UL) || isForkAtBottom()) {
         stopForklift();
         cargoCarrying = false;
         lineState = LINE_DROP_BACKOUT;
@@ -2240,6 +2299,16 @@ void stopForklift() {
 }
 
 void liftUp() {
+  if (isForkAtTop()) {
+    stopForklift();
+    unsigned long now = millis();
+    if (now - lastForkLimitBeepMs > 600) {
+      lastForkLimitBeepMs = now;
+      triggerShortBeep(90);
+    }
+    Serial.println("[HÀNH TRÌNH] 🛑 Đã chạm công tắc TRÊN (D21) -> KHÓA chiều NÂNG! (Vẫn hạ xuống được)");
+    return;
+  }
   if (currentForkDir == -1) {
     applyForkPwmRaw(0, 0);
     actualForkPwm = 0;
@@ -2260,6 +2329,16 @@ void liftUp() {
 }
 
 void liftDown() {
+  if (isForkAtBottom()) {
+    stopForklift();
+    unsigned long now = millis();
+    if (now - lastForkLimitBeepMs > 600) {
+      lastForkLimitBeepMs = now;
+      triggerShortBeep(90);
+    }
+    Serial.println("[HÀNH TRÌNH] 🛑 Đã chạm công tắc DƯỚI (D16) -> KHÓA chiều HẠ! (Vẫn nâng lên được)");
+    return;
+  }
   if (currentForkDir == 1) {
     applyForkPwmRaw(0, 0);
     actualForkPwm = 0;
@@ -2279,6 +2358,28 @@ void liftDown() {
 }
 
 void updateForkliftRamping() {
+  updateForkLimitSwitches();
+  if (isForkMoving && currentForkDir == 1 && forkLimitUpHit) {
+    stopForklift();
+    unsigned long now = millis();
+    if (now - lastForkLimitBeepMs > 500) {
+      lastForkLimitBeepMs = now;
+      triggerShortBeep(120);
+    }
+    Serial.println("[HÀNH TRÌNH] 🛑 Chạm đỉnh (D21) -> TỰ ĐỘNG DỪNG NÂNG!");
+    return;
+  }
+  if (isForkMoving && currentForkDir == -1 && forkLimitDownHit) {
+    stopForklift();
+    unsigned long now = millis();
+    if (now - lastForkLimitBeepMs > 500) {
+      lastForkLimitBeepMs = now;
+      triggerShortBeep(120);
+    }
+    Serial.println("[HÀNH TRÌNH] 🛑 Chạm đáy (D16) -> TỰ ĐỘNG DỪNG HẠ!");
+    return;
+  }
+
   if (!isForkMoving || currentForkDir == 0) {
     if (actualForkPwm != 0) {
       actualForkPwm = 0;
@@ -2301,7 +2402,7 @@ void updateForkliftRamping() {
 void forkJog(int dir) {
   if (dir > 0) liftUp();
   else liftDown();
-  forkJogUntil = millis() + FORK_JOG_MS;
+  if (isForkMoving) forkJogUntil = millis() + FORK_JOG_MS;
 }
 
 // -----------------------------------------------------------------------------
@@ -3287,11 +3388,11 @@ void processCommand(String cmd) {
   }
   else if (cmd == "HOLD_U") {
     liftUp();
-    forkJogUntil = millis() + 5000;
+    if (isForkMoving) forkJogUntil = millis() + 5000;
   }
   else if (cmd == "HOLD_D") {
     liftDown();
-    forkJogUntil = millis() + 5000;
+    if (isForkMoving) forkJogUntil = millis() + 5000;
   }
   else if (cmd == "INV_FORK") {
     isForkInverted = !isForkInverted;
@@ -3442,11 +3543,14 @@ String jsonEscape(const String& s) {
 
 String buildStatusJson() {
   readLineSensors();
+  updateForkLimitSwitches();
   String json = "{";
   json += "\"mode\":\"" + String(isForkliftMode ? "FORKLIFT" : "CRUISE") + "\",";
   json += "\"speed\":" + String(currentSpeed) + ",";
   json += "\"motion\":\"" + currentMotion + "\",";
   json += "\"fork\":\"" + String(isForkMoving ? "MOVING" : "IDLE") + "\",";
+  json += "\"limUp\":" + String(forkLimitUpHit ? "true" : "false") + ",";
+  json += "\"limDn\":" + String(forkLimitDownHit ? "true" : "false") + ",";
   json += "\"trim\":" + String((int)(trimLeft * 100)) + ",";
   json += "\"dist\":" + String(currentDistanceCm) + ",";
   json += "\"obstacle\":" + String(isObstacleDetected ? "true" : "false") + ",";
@@ -3628,6 +3732,8 @@ void handleWebRoot() {
           document.getElementById('rdLog').innerText = j.lineState || j.radarMsg || '';
           var cg = document.getElementById('cgStat');
           if (cg) cg.innerText = j.cargoCarrying ? '📦 ĐANG MANG HÀNG (bấm HÀNG để dừng & hạ)' : (j.cargoArmed ? '🟡 ĐÃ BÁO HÀNG: vật cản kế tiếp = pallet' : '⚪ Chưa có hàng');
+          var fl = document.getElementById('fkLim');
+          if (fl) fl.innerText = 'Hành trình: TRÊN(D21)=' + (j.limUp ? '🔴 CHẠM ĐỈNH' : '🟢 HỞ') + ' | DƯỚI(D16)=' + (j.limDn ? '🔴 CHẠM ĐÁY' : '🟢 HỞ');
           if (j.s && j.s.length === 5) {
             var eyes = j.s.map(function(v){ return v ? '■' : '□'; }).join(' ');
             document.getElementById('lnEyes').innerText = '5 Mắt: [ ' + eyes + ' ] | err=' + (j.err || 0);
@@ -3780,6 +3886,7 @@ void handleWebRoot() {
 
     <div class="card">
       <div style="font-size:13px;color:#4ade80;font-weight:bold;margin-bottom:6px">🏗️ CƠ CẤU NÂNG HẠ HÀNG (BTS7960)</div>
+      <div id="fkLim" style="font-size:11px;color:#94a3b8;margin-bottom:6px">Hành trình: TRÊN(D21)=-- | DƯỚI(D16)=--</div>
       <button id="btnUp" class="btn-fork-up">▲ NÂNG CÀNG LÊN (D19)</button>
       <button id="btnDn" class="btn-fork-dn">▼ HẠ CÀNG XUỐNG (D18)</button>
       <div style="display:flex;gap:8px;margin-top:6px">
@@ -3820,6 +3927,7 @@ void setup() {
 
   configureSonarPins();
   configureLinePins();
+  configureForkLimitPins();
 
   Serial.begin(115200);
   delay(100);
@@ -3908,10 +4016,14 @@ void setup() {
   Serial.printf("[WI-FI] Soft-AP Sẵn Sàng: %s\n", ssid);
   Serial.printf("[WEB UI] Địa chỉ IP: http://%s/\n", WiFi.softAPIP().toString().c_str());
   Serial.printf("[PID LINE] Kp=%.1f | Ki=%.2f | Kd=%.1f | Speed=%d%%\n", lineKp, lineKi, lineKd, lineSpeedPercent);
-  Serial.printf("[5 MẮT TCRT5000L] RAW=[%d %d %d %d %d] | DET=[%d %d %d %d %d] | HC-SR04=%ld cm\n\n",
+  Serial.printf("[5 MẮT TCRT5000L] RAW=[%d %d %d %d %d] | DET=[%d %d %d %d %d] | HC-SR04=%ld cm\n",
                 lineRawVal[0], lineRawVal[1], lineRawVal[2], lineRawVal[3], lineRawVal[4],
                 lineSensorVal[0], lineSensorVal[1], lineSensorVal[2], lineSensorVal[3], lineSensorVal[4],
                 currentDistanceCm);
+  Serial.printf("[HÀNH TRÌNH] TRÊN(D%d)=%s | DƯỚI(D%d)=%s | LINE S3=GPIO%d(SP)\n\n",
+                FORK_LIMIT_UP_PIN, forkLimitUpHit ? "CHẠM" : "HỞ",
+                FORK_LIMIT_DOWN_PIN, forkLimitDownHit ? "CHẠM" : "HỞ",
+                LINE_S3_PIN);
 }
 
 // -----------------------------------------------------------------------------
@@ -3988,9 +4100,10 @@ void loop() {
   static unsigned long lastIdleTelemetryMs = 0;
   if (!isAutoLineRunning && (now - lastIdleTelemetryMs >= 1500)) {
     lastIdleTelemetryMs = now;
-    Serial.printf("[ESP32 LIVE] 5-MẮT RAW:[%d %d %d %d %d] DET:[%d %d %d %d %d] | HC-SR04:%ldcm | PID(Kp=%.0f,Ki=%.1f,Kd=%.0f) | Mode:%s\n",
+    Serial.printf("[ESP32 LIVE] 5-MẮT RAW:[%d %d %d %d %d] DET:[%d %d %d %d %d] | LIM[U:%d D:%d] | HC-SR04:%ldcm | PID(Kp=%.0f,Ki=%.1f,Kd=%.0f) | Mode:%s\n",
                   lineRawVal[0], lineRawVal[1], lineRawVal[2], lineRawVal[3], lineRawVal[4],
                   lineSensorVal[0], lineSensorVal[1], lineSensorVal[2], lineSensorVal[3], lineSensorVal[4],
+                  forkLimitUpHit ? 1 : 0, forkLimitDownHit ? 1 : 0,
                   currentDistanceCm, lineKp, lineKi, lineKd,
                   isForkliftMode ? "NANG_HA" : "DIEU_KHIEN");
   }

@@ -28,7 +28,7 @@ Hệ thống sử dụng **hai bộ pin Lithium-ion 3S riêng biệt** (mỗi b�
 
 ---
 
-## 3. Ba lưu ý đấu nối phần cứng quan trọng
+## 3. Bốn lưu ý đấu nối phần cứng quan trọng
 
 ### 3.1. Cầu chia áp cho chân ECHO của cảm biến HC-SR04
 Chân `ECHO` của HC-SR04 xuất xung mức `5 V`, cần qua cầu chia áp `1 kΩ / 2 kΩ` để hạ xuống **`~3,33 V`** an toàn cho chân **GPIO17** của ESP32:
@@ -44,6 +44,11 @@ HC-SR04 ECHO (5V) ──── [ R1 = 1 kΩ ] ──┬──► ESP32 GPIO17 (~
 - Giữ nguyên jumper `ENA` và `ENB` trên cả hai mạch L298N vì ESP32 xuất xung `LEDC PWM 1 kHz` trực tiếp vào tám chân `IN1 – IN4`.
 - Trên mạch công suất **BTS7960 43A (IBT_2)** điều khiển cơ cấu nâng hạ trục vít me `T8` qua khớp nối trục **Cardan**: đấu `R_EN` và `L_EN` chung mức `+3,3 V`, điều khiển `RPWM` (**GPIO18**) và `LPWM` (**GPIO19**) khởi động mềm `PWM 135 → 238`, giới hạn an toàn `18 giây`.
 
-### 3.3. Quy trình nạp firmware an toàn qua USB (Tránh lỗi Boot / USB Code 43)
+### 3.3. Đấu nối 2 công tắc hành trình cột nâng (KW12-3)
+- **Công tắc TRÊN (`LIMIT_UP`):** `C` → `GND`, `NO` → **`GPIO21`** (`INPUT_PULLUP`, chạm = `LOW`, tự dừng & khóa chiều NÂNG, vẫn cho phép HẠ).
+- **Công tắc DƯỚI (`LIMIT_DOWN`):** `C` → `GND`, `NO` → **`GPIO16`** (`INPUT_PULLUP`, chạm = `LOW`, tự dừng & khóa chiều HẠ, vẫn cho phép NÂNG).
+- **Dời chân mắt dò line giữa `S3` (`OUT3`):** chuyển từ `GPIO21` sang **`GPIO36 (SP)`** (`Input-Only`) để nhường chân `GPIO21` có trở kéo lên nội bộ cho công tắc hành trình TRÊN (không cần điện trở ngoài, tránh hoàn toàn chân boot `GPIO0`).
+
+### 3.4. Quy trình nạp firmware an toàn qua USB (Tránh lỗi Boot / USB Code 43)
 - Bo mở rộng xanh hàn hai hàng rào cái `1×19` để tháo lắp ESP32 38 chân thuận tiện.
 - Vì **GPIO12**, **GPIO15** và **GPIO2** là chân strapping trên ESP32, hãy tắt cả hai công tắc pin và rút mạch khỏi tải ngoài (hoặc ngắt nguồn `VIN 5 V`) khi cắm cáp USB nạp code; nếu trình nạp báo chờ kết nối, nhấn giữ nút **BOOT** trên bo khoảng 2 giây.

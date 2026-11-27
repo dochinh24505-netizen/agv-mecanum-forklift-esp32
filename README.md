@@ -32,7 +32,7 @@
 - **Di chuyển đa hướng 10 chế độ:** Tiến, lùi, trượt ngang trái/phải, đi chéo 4 hướng và xoay tại chỗ trên bốn bánh Mecanum góc con lăn `45°` dẫn động bởi hai mạch cầu H **L298N**, áp dụng ngưỡng sàn xung `PWM ≥ 120–135` để khắc phục sụt áp nội L298N cho xe nặng khoảng `3 kg`.
 - **Tự động bám vạch dẫn đường PID ba khâu (`TCRT5000L`):** Lấy mẫu cảm biến tần số `1.000 Hz` (lọc đa số 5 mẫu), điều khiển PID rời rạc ở chu kỳ `5 ms` (`200 Hz`, `Kp = 62`, `Ki = 5`, `Kd = 26`), tích hợp bộ lọc thông thấp chống nhiễu đạo hàm, chống bão hòa tích phân, hỗ trợ trượt ngang Mecanum khi lệch nhẹ và tự dừng khi hết vạch.
 - **Radar siêu âm né vật cản vòng cung (`HC-SR04` + `Servo MG90S`):** Đo siêu âm chu kỳ `45 ms` qua bộ lọc trung vị 3 mẫu; tự động phanh ở cự ly `≤ 28 cm`, xoay Servo quét **Phải `30°` → Trái `150°` → Giữa `90°`**, chọn hướng trống (`> 34 cm`) chạy quỹ đạo vòng cung né vật cản rồi tự bắt lại vạch đen.
-- **Cơ cấu nâng hạ trục vít me `T8` tự hãm (`JGY-370` + `BTS7960 43A`):** Đạt **tải trọng thực tế ổn định `0,7 kg`** trên chiều cao nâng `15 cm` trong `5,2 giây` (so với mục tiêu thiết kế ban đầu `1,0 kg`), khởi động mềm `PWM 135 → 238`, tự hãm cơ khí giữ tải khi ngắt điện và tự ngắt bảo vệ sau `18 giây`.
+- **Cơ cấu nâng hạ trục vít me `T8` tự hãm (`JGY-370` + `BTS7960 43A`):** Đạt **tải trọng thực tế ổn định `0,7 kg`** trên chiều cao nâng `15 cm` trong `5,2 giây` (so với mục tiêu thiết kế ban đầu `1,0 kg`), khởi động mềm `PWM 135 → 238`, tự hãm cơ khí giữ tải khi ngắt điện, tự ngắt bảo vệ sau `18 giây` và trang bị **2 công tắc hành trình KW12-3** ở hai đầu trên/dưới (`GPIO21` / `GPIO16`, `INPUT_PULLUP`, lọc dội `20 ms`) tự động dừng và khóa chiều chạm đỉnh/đáy trong khi vẫn cho phép chạy chiều ngược lại.
 - **Tách biệt nhánh nguồn động lực và điều khiển (Star-GND):** Dùng **hai bộ pin 3S** riêng biệt (mỗi bộ 3 cell `18650 – 2.600 mAh` + mạch bảo vệ `BMS 3S 20A`): bộ số 1 cấp riêng `+12 V` cho bốn bánh xe, bộ số 2 cấp **BTS7960** và mạch hạ áp **XL4016 (`5,00 VDC`)** nuôi khối điều khiển; đường âm `GND` nối chung tại một điểm chuẩn hình sao.
 - **Học và phát lại hành trình lưu Flash NVS (`Train Hybrid`) & App Android:** Lưu tối đa `3 Slot` (tối đa `50 bước/slot`) trong bộ nhớ Flash NVS ESP32; ứng dụng Android Java điều khiển qua HTTP với 6 cấp tốc độ (`20% – 100%`), nút dừng khẩn cấp `ESTOP` và cơ chế tự dừng khi mất kết nối.
 
@@ -64,9 +64,10 @@
 | **L298N #1 (Phía cột nâng)** | `IN1`, `IN2` / `IN3`, `IN4` | `GPIO13`, `12` / `GPIO27`, `14` | Bánh sau trái (`BL`) & sau phải (`BR`), giữ jumper `ENA/ENB`, PWM `1 kHz` |
 | **L298N #2 (Phía đầu line)** | `IN1`, `IN2` / `IN3`, `IN4` | `GPIO26`, `25` / `GPIO33`, `32` | Bánh trước trái (`FL`) & trước phải (`FR`), giữ jumper `ENA/ENB`, PWM `1 kHz` |
 | **BTS7960 43A (Nâng hạ)** | `RPWM`, `LPWM`, `R_EN/L_EN` | `GPIO18`, `GPIO19`, `3V3` | `GPIO18` nâng càng, `GPIO19` hạ càng; kéo trục vít me `T8` qua **JGY-370** |
+| **Công tắc hành trình (Nâng hạ)** | `C` / `NO` (`KW12-3`) | `GPIO21` (Trên) / `GPIO16` (Dưới) | `INPUT_PULLUP` (chạm = `LOW`, chống dội `20 ms`); tự dừng & khóa chiều chạm đỉnh/đáy |
 | **HC-SR04 (Siêu âm)** | `TRIG` / `ECHO` | `GPIO5` / `GPIO17` | `ECHO` qua cầu chia áp **`1 kΩ / 2 kΩ`** hạ từ `5 V` xuống **`~3,33 V`** |
 | **Servo MG90S (Radar)** | `Signal` | `GPIO15` | PWM phần cứng `50 Hz` (16-bit, kênh 10), tự ngắt xung giữ sau `360 ms` |
-| **TCRT5000L (5 mắt line)** | `OUT1` → `OUT5` | `GPIO34`, `35`, `21`, `22`, `23` | `S1` (trái ngoài) → `S3` (`GPIO21` khóa tâm) → `S5` (phải ngoài) |
+| **TCRT5000L (5 mắt line)** | `OUT1` → `OUT5` | `GPIO34`, `35`, `36 (SP)`, `22`, `23` | `S1` (trái ngoài) → `S3` (`GPIO36/SP` khóa tâm) → `S5` (phải ngoài) |
 | **Còi cảnh báo & Đèn** | `Buzzer (+)` / `LED (+)` | `GPIO4` / `GPIO2` | Cảnh báo khi phanh vật cản và chiếu sáng |
 
 > Chi tiết đấu nối và phân tách nhánh nguồn xem tại [hardware/WIRING_GUIDE.md](hardware/WIRING_GUIDE.md) và [hardware/pinout_esp32_38pin.csv](hardware/pinout_esp32_38pin.csv).
@@ -116,7 +117,7 @@ ESP32 phát Wi-Fi ở chế độ **SoftAP** độc lập:
 | `GET /control?cmd=...` | `SERVO:<góc>`, `SERVO_SCAN`, `SPEED:<20..100>`, `POWER:<0..2>`, `HORN`, `LIGHT` | Điều khiển Radar Servo, tốc độ, mức lực `ECO/3KG/TURBO`, còi, đèn |
 | `GET /control?cmd=...` | `TRAIN_SLOT:<1..3>`, `TRAIN_REC_START/STOP`, `TRAIN_SAVE`, `TRAIN_PLAY`, `TRAIN_CLEAR` | Ghi, lưu và phát lại chu trình tự hành trong bộ nhớ Flash NVS |
 | `GET /control?cmd=...` | `ESTOP`, `PING` | Dừng khẩn cấp toàn hệ thống / duy trì nhịp tim Watchdog |
-| `GET /status` | *(JSON)* | Đọc trạng thái 5 mắt line, khoảng cách siêu âm, góc Servo và quãng đường |
+| `GET /status` | *(JSON)* | Đọc trạng thái 5 mắt line, khoảng cách siêu âm, góc Servo, quãng đường và trạng thái 2 công tắc hành trình (`limUp`, `limDn`) |
 
 ---
 
