@@ -125,10 +125,10 @@ unsigned long globalMotorDeadTimeUntil = 0; // Đồng bộ thời gian chờ ch
 
 // Hệ số bù riêng từng bánh lưu Flash NVS (70%..140%): [0]=BL(D13/12), [1]=BR(D27/14), [2]=FL(D26/25), [3]=FR(D33/32)
 float wheelGain[4] = {1.00f, 1.00f, 1.00f, 1.00f};
-const unsigned long REAR_KICK_MS = 95; // 85ms full 255 PWM thắng ngay ma sát tĩnh của bánh chịu tải cột nâng!
+const unsigned long REAR_KICK_MS = 85; // 85ms full 248 PWM đồng bộ CẢ 4 BÁNH thắng ma sát tĩnh!
 
 // Thông số FINAL đồng bộ tuyệt đối 4 bánh cho xe nặng ~3kg (3S EVE 25P):
-// powerLevel: 0 = ECO (130..190), 1 = CHUẨN 3KG (150..245 - Mặc định), 2 = KHỎE/TURBO (165..255)
+// powerLevel: 0 = ECO (120..190), 1 = CHUẨN 3KG (128..248 - Mặc định), 2 = KHỎE/TURBO (132..248)
 int powerLevel                        = 1;
 const int START_MIN_PWM               = 128;  // Thắng ma sát tĩnh đồng thời CẢ 4 BÁNH trên khung 3kg!
 const int RAMP_STEP_UP                = 28;   // Tăng đồng bộ cả 4 bánh (~30ms đạt tốc chuẩn) vừa khỏe vừa êm nguồn 3S
@@ -142,8 +142,7 @@ float trimRight = 1.00f;
 
 int getMaxMotorPwm() {
   if (powerLevel == 0) return 190;
-  if (powerLevel == 2) return 248;
-  return 245; // Chuẩn 3kg: luôn giữ <= 248 để không bao giờ dính lỗi tràn bit 256 của LEDC ESP32!
+  return 248; // Chuẩn 3kg & Turbo: 248 (tránh tràn 256 LEDC ESP32, 4 bánh khỏe đều tối đa!)
 }
 
 int calculatePWM(int percent) {
@@ -163,11 +162,11 @@ int calculatePWM(int percent) {
     else if (percent <= 70) return map(percent, 40, 70, 160, 212);
     else return map(percent, 70, 100, 212, 248);
   } else {
-    // 1: CHUẨN 3KG (Mặc định): Rất chậm 20% ~128 PWM | Chậm 35% ~141 PWM | Vừa 50% ~160 PWM
-    if (percent <= 25) return map(percent, 15, 25, 124, 132);
-    else if (percent <= 40) return map(percent, 25, 40, 132, 145);
-    else if (percent <= 70) return map(percent, 40, 70, 145, 190);
-    else return map(percent, 70, 100, 190, 245);
+    // 1: CHUẨN 3KG (Mặc định): Rất chậm 20% ~133 PWM | Chậm 35% ~149 PWM | Vừa 50% ~171 PWM | 100% = 248 PWM
+    if (percent <= 25) return map(percent, 15, 25, 128, 138);
+    else if (percent <= 40) return map(percent, 25, 40, 138, 155);
+    else if (percent <= 70) return map(percent, 40, 70, 155, 205);
+    else return map(percent, 70, 100, 205, 248);
   }
 }
 
@@ -359,14 +358,14 @@ unsigned long lineStateStartTime = 0;
 unsigned long lastLineSampleTime = 0;
 
 // Bộ điều khiển PID Dò Line TCRT5000L 5 mắt FINAL (Kết hợp chuẩn công thức code mẫu + PID 3 khâu P-I-D 200Hz):
-float lineKp = 62.0f;             // Khâu P (Tỷ lệ): kéo mũi xe nhanh và nhạy về mắt giữa S3
-float lineKi = 5.0f;              // Khâu I (Tích phân): Triệt tiêu độ lệch tĩnh, giữ xe khóa cứng giữa tâm S3
+float lineKp = 58.0f;             // Khâu P (Tỷ lệ): kéo mũi xe nhanh và nhạy về mắt giữa S3
+float lineKi = 3.5f;              // Khâu I (Tích phân): Triệt tiêu độ lệch tĩnh, giữ xe khóa cứng giữa tâm S3
 float lineKd = 26.0f;             // Khâu D (Vi phân): Phanh giảm chấn chống văng lố, diệt sạch hiện tượng lắc đuôi!
 float adaptiveBaseF = 0.0f;       // Tốc độ nền thích nghi (Adaptive Cruise PID) - 0 = chưa khởi tạo
 unsigned long centerLockSince = 0; // Mốc bắt đầu S3 khóa tâm thẳng liên tục
 float lineErrFilt = 0.0f;         // Sai số vị trí đã lọc thông thấp (PID mượt, ưu tiên đi thẳng)
 int   pendingStrafe = 0;          // Thành phần trượt ngang hỗ trợ bám line (+ = trượt Trái), motorControlLine tự tiêu thụ
-bool  lineStrafeAssist = true;    // Mecanum Strafe Assist: lệch nhẹ thì trượt ngang thay vì bẻ lái -> mũi xe luôn thẳng
+bool  lineStrafeAssist = false;   // Tắt trộn trượt ngang khi đang chạy thẳng PID -> mũi xe thẳng tắp, không lắc đuôi!
 const float LINE_STRAFE_GAIN = 40.0f;
 
 // ===== MISSION: NÉ VẬT CẢN (TRƯỢT NGANG) / NHẬN DIỆN HÀNG (PALLET) / NÂNG - HẠ =====
@@ -382,13 +381,16 @@ bool missionLiftStarted = false;
 unsigned long ssClearSince = 0;
 unsigned long ssMarginUntil = 0;
 unsigned long ssTouchMs = 0;
+unsigned long obsClearDuringWaitSince = 0;
+unsigned long stationCrossSinceMs     = 0;
+unsigned long lineAutoStartMs         = 0;
 // Tham số hiệu chỉnh tại sân (lưu Flash, chỉnh bằng lệnh TUNE:<KHOÁ>:<GIÁ TRỊ>)
 int tunePassMs     = 2200;        // PASS : thời gian tiến thẳng vượt vật cản (ms)
 int tuneSideMs     = 750;         // SIDE : biên trượt thêm sau khi HC-SR04 thoáng (ms)
 int tuneReachCm    = 22;          // REACH: quãng lùi thêm để càng thọc sâu vào pallet (cm)
 int tuneLiftMs     = 9000;        // LIFT : thời gian nâng hàng (ms) - hạ = LIFT + 800ms
-int tuneDecisionMs = 2000;        // DEC  : thời gian chờ bấm "HÀNG" khi gặp vật cản (ms)
-int dodgeMode      = 0;           // DODGE: 0 = trượt ngang Side-Step, 1 = vòng cung Arc cũ
+int tuneDecisionMs = 2000;        // DEC  : thời gian dừng cảnh báo 2s (còi + đèn đỏ) khi gặp vật cản (ms)
+int dodgeMode      = 0;           // DODGE: 0 = trượt ngang Side-Step (mặc định), 1 = vòng cung Arc cũ
 float currentLineError = 0.0f;    // Độ lệch 9 mức liên tục từ 5 mắt [-2.0 .. +2.0]
 float lastLineError = 0.0f;       // Độ lệch bước trước cho khâu D & phát hiện qua điểm 0
 float lineIntegral = 0.0f;        // Tích lũy sai số khâu I (kèm Anti-Windup & xả nhanh khi qua tâm S3)
@@ -432,10 +434,14 @@ void drivePinFullHigh(int pin) {
   gpio_set_level((gpio_num_t)pin, 1);
 }
 
+void updateBuzzerAlarm();
+void triggerShortBeep(unsigned long ms = 120);
+
 void smartDelay(unsigned long ms) {
   unsigned long start = millis();
   while (millis() - start < ms) {
     server.handleClient();
+    updateBuzzerAlarm();
     delay(2);
   }
 }
@@ -860,13 +866,8 @@ void setTargetMecanumIndividual(int8_t flDir, int flSpd, int8_t frDir, int frSpd
       else calcF *= trimRight;
       targetMotorSpeed[i] = constrain((int)roundf(calcF), 0, 248);
 
-      // Kích bứt phá thắng ma sát tĩnh khi xuất phát từ trạng thái dừng (wasStopped == true):
-      // - Với trượt ngang (SL/SR): CẢ 4 BÁNH bắt buộc kích đồng bộ 248 PWM (100ms) để 4 cụm con lăn 45 độ cùng bứt phá
-      //   (tránh tình trạng chỉ kích bánh sau gây xoắn vặn và kẹt cứng khung xe 3kg)
-      // - Với chạy thẳng bình thường: Kích 2 bánh chịu tải cột nâng (BL/BR) hoặc kích đồng bộ
-      bool isStrafeMotion = (currentMotion == "SL" || currentMotion == "SR");
-      bool isRearForkWheel = (i == 0 || i == 1);
-      bool shouldKick = isStrafeMotion || isRearForkWheel;
+      // Kích bứt phá thắng ma sát tĩnh đồng thời CẢ 4 BÁNH (xung đều khỏe như nhau 248 PWM trong 85ms)
+      bool shouldKick = true;
       if (wasStopped) {
         if (!anyWheelReversing && now >= globalMotorDeadTimeUntil) {
           if (shouldKick) {
@@ -1417,17 +1418,19 @@ void stopAutoLine(String reason) {
   Serial.println(lastRadarLog);
 }
 
-// Kích hoạt dừng phản xạ tức thì khi gặp vật cản trên line để chuẩn bị quét và vòng cung né vật cản
+// Kích hoạt dừng phản xạ tức thì 2s (kèm còi + nháy đèn đỏ) khi gặp vật cản trên line
 void triggerObstacleStopReaction() {
-  triggerHazard(3500, 900); // Đèn nháy Hazard + còi BÍP-BÍP khi phanh vật cản
+  obsClearDuringWaitSince = 0;
+  stationCrossSinceMs = 0;
+  triggerHazard(2500, 2000); // Còi bíp-bíp + nháy 2 đèn đỏ suốt 2 giây cảnh báo
   stopAllMotors();
   currentMotion = "S";
   surroundBackRetries = 0;
   lineState = LINE_OBS_STOP_WAIT;
   lineStateStartTime = millis();
-  lineStatusText = "🚨 Vật cản trên line (" + String(currentDistanceCm) + "cm) -> Dừng & quét hướng trống!";
+  lineStatusText = "🚨 Vật cản (" + String(currentDistanceCm) + "cm) -> Dừng cảnh báo 2s, còi & đèn đỏ!";
   sonarHistorySeq++;
-  lastRadarLog = "🚨 [PHÁT HIỆN VẬT CẢN TRÊN LINE " + String(currentDistanceCm) + "cm] Dừng & quét tìm hướng trống để đi vòng cung!";
+  lastRadarLog = "🚨 [PHÁT HIỆN VẬT CẢN TRÊN LINE " + String(currentDistanceCm) + "cm] Dừng cảnh báo 2s (còi + đèn đỏ) trước khi quét né!";
   Serial.println(lastRadarLog);
 }
 
@@ -1445,6 +1448,8 @@ void startAutoLine(float meters, int speedPct) {
   lastNonZeroError = 0.0f;
   surroundBackRetries = 0;
   obstacleConfirmCount = 0;
+  stationCrossSinceMs = 0;
+  obsClearDuringWaitSince = 0;
   resetLinePDState();
 
   // Nhận diện và KHÓA cực tính 1 lần duy nhất lúc khởi hành (chỉ khi người dùng chọn Tự động = 2)
@@ -1475,16 +1480,17 @@ void startAutoLine(float meters, int speedPct) {
   isAutoLineRunning = true;
   lineStateStartTime = millis();
   lastLineSeenTime = millis();
+  lineAutoStartMs = millis();
 
-  // Nếu lúc bấm Bắt đầu mà xe đang đặt ngoài vạch (không thấy line): KHÔNG tự chạy mò, chờ đặt lên line (quá 2.5s không có line thì tự dừng!)
+  // Nếu lúc bấm Bắt đầu mà xe chưa đặt lên line (0 hoặc 5 mắt): KHÔNG tự xoay lắc loạn, chờ 3s đặt lên vạch!
   if (initActive == 0 || initActive == 5) {
-    // SMART LINE SEEK: bíp ngắn rồi tự lắc mũi nhẹ Trái -> Phải tìm vạch (không đứng im chờ nữa)
-    lineState = LINE_SEEK;
+    stopAllMotors();
+    lineState = LINE_WAIT_ON_LINE;
     buzzerShortBeepUntil = millis() + 150;
     digitalWrite(BUZZER_PIN, HIGH);
-    lineStatusText = "🔎 Chưa thấy vạch -> Xe tự lắc mũi Trái/Phải tìm băng dính đen...";
+    lineStatusText = "⏳ Chưa thấy vạch -> Hãy đặt xe lên băng dính đen (tự hủy sau 3s)!";
     sonarHistorySeq++;
-    lastRadarLog = "🔎 [SMART LINE SEEK] Chưa thấy vạch đen -> bíp & lắc mũi Trái -> Phải tìm vạch (nếu không có sẽ tự dừng an toàn).";
+    lastRadarLog = "⏳ [CHỜ ĐẶT LÊN LINE] Chưa thấy vạch đen (không tự xoay loạn) -> chờ 3s đặt xe lên vạch.";
     Serial.println(lastRadarLog);
     return;
   }
@@ -1543,7 +1549,51 @@ void updateAutoLineEngine() {
     // TRẠNG THÁI 1: DÒ LINE PID 5 MẮT TCRT5000L (BÁM GIỮA TÂM S3 + HẾT LINE TỰ DỪNG!)
     // =========================================================================
     case LINE_FOLLOWING: {
-      // 1. Xác nhận vật cản trên line bằng số đo ĐÃ LỌC TRUNG VỊ (2 lần liên tiếp <= 28cm -> phanh ngay để đi vòng cung né!)
+      int maxPwm    = getMaxMotorPwm();
+      int baseSpeed = constrain(calculatePWM(lineSpeedPercent), 120, maxPwm - 8);
+
+      // 1. KIỂM TRA VẠCH NGANG TRẠM 5 MẮT (11111) TRƯỚC KHI CHECK VẬT CẢN:
+      //    Để pallet đặt ngay sau vạch ngang trạm KHÔNG bị nhận nhầm là vật cản giữa đường!
+      if (activeCount == 5) {
+        if (stationCrossSinceMs == 0) stationCrossSinceMs = now;
+        if (now - stationCrossSinceMs >= 85) {
+          stationCrossSinceMs = 0;
+          if (cargoCarrying) {
+            if (now - cargoCarryStartMs >= 2500) {
+              beginCargoDrop("🏁 Tới trạm trả hàng (vạch ngang 5 mắt) -> Tự động HẠ hàng!");
+              return;
+            }
+            // Vừa nâng hàng xong quay đầu còn đè vạch trạm lấy -> chạy thẳng qua vạch ngang
+            motorControlLine(baseSpeed, baseSpeed, "LINE_F");
+            return;
+          } else {
+            if (now - lineAutoStartMs < 1000) {
+              // Vạch ngang lúc vừa mới xuất phát -> đi thẳng qua
+              motorControlLine(baseSpeed, baseSpeed, "LINE_F");
+              return;
+            }
+            stopAllMotors();
+            setServoAngle(90, 120);
+            long stationDist = readScannedDirectionDistance();
+            currentDistanceCm = stationDist;
+            resetSonarFilter(stationDist);
+            if (stationDist >= 4 && stationDist <= 45) {
+              beginPalletPickup();
+              return;
+            } else {
+              stopAutoLine("🏁 Đã tới vạch đích cuối line (không có hàng) -> Tự động dừng xe!");
+              triggerShortBeep(250);
+              return;
+            }
+          }
+        }
+        motorControlLine(baseSpeed, baseSpeed, "LINE_F");
+        return;
+      } else {
+        stationCrossSinceMs = 0;
+      }
+
+      // 2. Xác nhận vật cản trên đường line bằng số đo ĐÃ LỌC TRUNG VỊ (2 lần liên tiếp <= 28cm -> Dừng 2s cảnh báo!)
       if (lineObstacleAvoidEnabled && currentDistanceCm >= 4 && currentDistanceCm <= OBSTACLE_STOP_CM) {
         obstacleConfirmCount++;
         if (obstacleConfirmCount >= 2) {
@@ -1559,35 +1609,21 @@ void updateAutoLineEngine() {
       if (now - lastLineControlTime < 5) return;
       lastLineControlTime = now;
 
-      int maxPwm    = getMaxMotorPwm();
-      int baseSpeed = constrain(calculatePWM(lineSpeedPercent), 88, maxPwm - 8);
-
-      // 2. Xử lý khi không thấy vạch (0 mắt) hoặc hết vạch / nhấc xe (5 mắt):
+      // 3. Xử lý khi không thấy vạch (activeCount == 0):
       //    Nếu lọt khe mắt ngắn (<220ms) hoặc đang ôm cua (<550ms) thì PID tự kéo về line;
       //    Nếu đã HẾT LINE (không tìm thấy line nữa) -> DỪNG HẲN XE NGAY, KHÔNG TỰ ĐI NỮA!
-      if (activeCount == 0 || activeCount == 5) {
+      if (activeCount == 0) {
         outerEdgeSinceMs = 0;
-        if (activeCount == 0) {
-          String recStatus = "";
-          if (handlePIDLineGapOrRecovery(baseSpeed, maxPwm, now, recStatus)) {
-            lineStatusText = recStatus;
-            return;
-          }
-          if (cargoCarrying && (now - cargoCarryStartMs) > 3000) {
-            beginCargoDrop("Hết line (về điểm xuất phát) -> Hạ hàng!");
-            return;
-          }
-          stopAutoLine("🏁 Đã hết line (không tìm thấy vạch đen) -> Tự động dừng xe!");
+        String recStatus = "";
+        if (handlePIDLineGapOrRecovery(baseSpeed, maxPwm, now, recStatus)) {
+          lineStatusText = recStatus;
           return;
         }
-        // activeCount == 5 (chạm vạch đích ngang hoặc nhấc xe quá 120ms) -> Dừng xe!
-        if (now - lastLineSeenTime >= 120) {
-          if (cargoCarrying && (now - cargoCarryStartMs) > 3000) {
-            beginCargoDrop("Gặp vạch ngang điểm xuất phát -> Hạ hàng!");
-            return;
-          }
-          stopAutoLine("🏁 Đã chạm vạch dừng cuối line -> Tự động dừng xe!");
+        if (cargoCarrying && (now - cargoCarryStartMs) > 3000) {
+          beginCargoDrop("Hết line (về điểm xuất phát) -> Hạ hàng!");
+          return;
         }
+        stopAutoLine("🏁 Đã hết line (không tìm thấy vạch đen) -> Tự động dừng xe!");
         return;
       }
 
@@ -1690,38 +1726,57 @@ void updateAutoLineEngine() {
       stopAllMotors();
       if (activeCount >= 1 && activeCount <= 4) {
         lastLineSeenTime = now;
+        lineAutoStartMs = now;
+        stationCrossSinceMs = 0;
         resetLinePDState();
         lineState = LINE_FOLLOWING;
         lineStatusText = "⚡ Đã bắt được băng dính đen -> Bám line PID ngay!";
-      } else if (now - lineStateStartTime >= 2500) {
-        stopAutoLine("⚠️ Không tìm thấy vạch line dưới gầm xe -> Đã tự dừng!");
+      } else if (now - lineStateStartTime >= 3000) {
+        stopAutoLine("⚠️ Không tìm thấy vạch line dưới gầm xe -> Đã tự dừng an toàn!");
       }
       break;
     }
 
     // =========================================================================
-    // TRẠNG THÁI 3: GẶP VẬT CẢN TRÊN LINE -> PHANH DỪNG 1 NHỊP (320ms)
+    // TRẠNG THÁI 3: GẶP VẬT CẢN TRÊN LINE -> DỪNG CẢNH BÁO 2 GIÂY (CÒI + ĐÈN ĐỎ)
     // =========================================================================
     case LINE_OBS_STOP_WAIT: {
       stopAllMotors();
-      if (cargoCarrying) {   // đang mang hàng: không có quyết định pallet, né ngay
-        if (now - lineStateStartTime >= 320) {
-          lineState = LINE_OBS_SCAN_3WAY;
-          lineStateStartTime = now;
-        }
-        break;
-      }
-      if (cargoArmed) {      // đã bấm "HÀNG": vật cản này là pallet
+      if (!cargoCarrying && cargoArmed) {   // đã bấm "HÀNG": vật cản này là pallet
         beginPalletPickup();
         break;
       }
-      unsigned long waitEl = now - lineStateStartTime;
-      if (waitEl >= (unsigned long)tuneDecisionMs) {
-        lineState = LINE_OBS_SCAN_3WAY;   // không ai bấm "HÀNG" -> coi là vật cản, tự né
+
+      // Kiểm tra nếu vật cản di động (người/vật) tự tránh ra khỏi đường line (> 38cm ổn định 400ms) -> đi tiếp luôn!
+      if (currentDistanceCm >= 900 || currentDistanceCm > 38) {
+        if (obsClearDuringWaitSince == 0) obsClearDuringWaitSince = now;
+        if (now - obsClearDuringWaitSince >= 400) {
+          obsClearDuringWaitSince = 0;
+          hazardBeepUntil = 0;
+          hazardUntil = 0;
+          updateBuzzerAlarm();
+          lastLineSeenTime = now;
+          resetLinePDState();
+          lineState = LINE_FOLLOWING;
+          lineStatusText = "✅ Vật cản đã tránh khỏi đường -> Tiếp tục bám line thẳng!";
+          sonarHistorySeq++;
+          lastRadarLog = "✅ [TRỐNG ĐƯỜNG TRONG 2S] Vật cản đã tránh -> Tiếp tục bám line thẳng!";
+          Serial.println(lastRadarLog);
+          break;
+        }
+      } else {
+        obsClearDuringWaitSince = 0;
+      }
+
+      unsigned long waitDur = max(2000UL, (unsigned long)tuneDecisionMs);
+      unsigned long waitEl  = now - lineStateStartTime;
+      if (waitEl >= waitDur) {
+        obsClearDuringWaitSince = 0;
+        lineState = LINE_OBS_SCAN_3WAY;   // hết 2s vật cản vẫn còn -> quét Trái/Phải tìm hướng trống né
         lineStateStartTime = now;
       } else {
-        lineStatusText = "🚧 Vật cản " + String(currentDistanceCm) + "cm -> Bấm HÀNG nếu là pallet | tự né sau " +
-                         String(((unsigned long)tuneDecisionMs - waitEl + 999) / 1000) + "s";
+        lineStatusText = "🚨 Vật cản " + String(currentDistanceCm) + "cm -> Dừng còi/đèn đỏ (" +
+                         String((waitDur - waitEl + 999) / 1000) + "s) | Bấm HÀNG nếu là pallet";
       }
       break;
     }
@@ -2006,18 +2061,18 @@ void updateAutoLineEngine() {
     }
 
     // =========================================================================
-    // SIDE-STEP: TRƯỢT NGANG RA -> TIẾN THẲNG VƯỢT QUA -> TRƯỢT NGANG VỀ BẮT TÂM S3
+    // SIDE-STEP: TRƯỢT NGANG RA -> TIẾN THẲNG VƯỢT QUA -> TRƯỢT NGANG 2 TỐC ĐỘ VỀ TÂM S3
     // =========================================================================
     case LINE_SS_OUT: {
       unsigned long el = now - lineStateStartTime;
-      int p = (el < 95) ? 248 : 218;   // kích 4 bánh đồng bộ rồi trượt
+      int p = (el < 95) ? 248 : 222;   // kích 4 bánh đồng bộ rồi trượt ngang khỏe đều
       if (sideDir > 0) driveWheelsDirect(-1, 1, -1, 1, p, "SR");
       else             driveWheelsDirect( 1,-1,  1,-1, p, "SL");
 
       bool clearAhead = (currentDistanceCm >= 900 || currentDistanceCm > 42);
       if (clearAhead) { if (ssClearSince == 0) ssClearSince = now; } else ssClearSince = 0;
       if (ssMarginUntil == 0) {
-        if ((el >= 450 && ssClearSince != 0 && (now - ssClearSince) >= 100) || el >= 2000) {
+        if ((el >= 400 && ssClearSince != 0 && (now - ssClearSince) >= 120) || el >= 2200) {
           ssMarginUntil = now + (unsigned long)tuneSideMs;   // HC-SR04 đã thoáng -> trượt thêm biên cho thân xe
         }
       } else if (now >= ssMarginUntil) {
@@ -2032,18 +2087,18 @@ void updateAutoLineEngine() {
 
     case LINE_SS_PASS: {
       unsigned long el = now - lineStateStartTime;
-      if (el < 150) { stopAllMotors(); break; }   // nghỉ ngắn giữa trượt ngang và tiến (tránh đảo chiều gấp)
-      unsigned long ep = el - 150;
-      if (currentDistanceCm >= 4 && currentDistanceCm <= 20) {
+      if (el < 200) { stopAllMotors(); break; }   // nghỉ 200ms dập tắt quán tính trượt ngang rồi mới tiến
+      unsigned long ep = el - 200;
+      if (currentDistanceCm >= 4 && currentDistanceCm <= 22) {
         if (ssClearSince == 0) ssClearSince = now;
-        if (now - ssClearSince >= 120) {
-          triggerObstacleStopReaction();   // lại có vật cản phía trước -> dừng & quyết định lại
+        if (now - ssClearSince >= 150) {
+          triggerObstacleStopReaction();   // lại có vật cản phía trước -> dừng cảnh báo 2s & quét lại
           return;
         }
       } else {
         ssClearSince = 0;
       }
-      int p = (ep < 95) ? 235 : constrain(calculatePWM(45), 135, 185);
+      int p = (ep < 90) ? 235 : 165;
       driveWheelsDirect(1, 1, 1, 1, p, "F");
       if (ep >= (unsigned long)tunePassMs) {
         stopAllMotors();
@@ -2051,36 +2106,60 @@ void updateAutoLineEngine() {
         lineStateStartTime = now;
         ssTouchMs = 0;
         missionT = 0;
-        lineStatusText = "↩️ Side-Step: trượt ngang ngược lại bắt line...";
+        lineStatusText = "↩️ Side-Step: trượt ngang ngược lại rà bắt chuẩn tâm S3...";
       }
       break;
     }
 
     case LINE_SS_BACK: {
       unsigned long el = now - lineStateStartTime;
-      if (el < 150) { stopAllMotors(); break; }
-      unsigned long eb = el - 150;
+      if (el < 200) { stopAllMotors(); break; }   // nghỉ 200ms dập tắt quán tính tiến rồi mới trượt về
+      unsigned long eb = el - 200;
       if (missionT == 0) {
-        int p = (eb < 95) ? 248 : 205;
-        if (sideDir > 0) driveWheelsDirect( 1,-1,  1,-1, p, "SL");   // vừa trượt phải -> quay về trái
-        else             driveWheelsDirect(-1, 1, -1, 1, p, "SR");
         bool seen = (activeCount >= 1 && activeCount <= 4);
-        if (seen && ssTouchMs == 0 && eb >= 300) ssTouchMs = now;
-        if (ssTouchMs != 0 && (s3 == 1 || (now - ssTouchMs) >= 450)) {
-          stopAllMotors();
-          missionT = now + 120;   // nghỉ 120ms rồi trả lái cho PID
-        } else if (eb >= 4500) {
-          stopAutoLine("⚠️ Side-Step: trượt về nhưng không tìm thấy line -> Đã tự dừng an toàn!");
+        if (seen && ssTouchMs == 0 && eb >= 250) {
+          ssTouchMs = now;
+        }
+        if (ssTouchMs == 0) {
+          int p = (eb < 95) ? 248 : 215;
+          if (sideDir > 0) driveWheelsDirect( 1,-1,  1,-1, p, "SL");   // vừa trượt phải -> quay về trái
+          else             driveWheelsDirect(-1, 1, -1, 1, p, "SR");
+        } else {
+          // Chớm chạm vạch: kiểm tra ngay xem đã vào tâm S3 hoặc mép bên kia chưa để phanh chống trượt lố!
+          bool reachedCenter = (s3 == 1) ||
+                               (sideDir > 0 && (s4 == 1 || s5 == 1)) ||
+                               (sideDir < 0 && (s1 == 1 || s2 == 1));
+          if (reachedCenter || (now - ssTouchMs) >= 420) {
+            stopAllMotors();
+            missionT = now + 260;   // phanh dừng hẳn 260ms dập sạch quán tính trượt ngang
+          } else {
+            // Chưa tới tâm S3 -> nhấp rà chậm chống trượt vọt qua line!
+            int creepP = ((now % 65) < 40) ? 205 : 0;
+            if (creepP == 0) {
+              stopAllMotors();
+            } else if (sideDir > 0) {
+              driveWheelsDirect( 1,-1,  1,-1, creepP, "SL");
+            } else {
+              driveWheelsDirect(-1, 1, -1, 1, creepP, "SR");
+            }
+          }
+        }
+        if (missionT == 0 && eb >= 4500) {
+          stopAutoLine("🏁 Trượt về nhưng hết line -> Tự động dừng an toàn!");
         }
       } else if (now >= missionT) {
+        long fDist = readSinglePingCm(12000);
+        currentDistanceCm = fDist;
+        resetSonarFilter(fDist);
         missionT = 0;
         lastLineSeenTime = now;
+        stationCrossSinceMs = 0;
         resetLinePDState();
         lastNonZeroError = 0.0f;
         lineState = LINE_FOLLOWING;
-        lineStatusText = "✅ Side-Step: đã né vật cản & trượt về line -> Bám line PID!";
+        lineStatusText = "✅ Side-Step: đã né vật cản & khóa tâm S3 -> Bám line PID!";
         sonarHistorySeq++;
-        lastRadarLog = "✅ [SIDE-STEP] Đã né vật cản bằng trượt ngang và bắt lại tâm line!";
+        lastRadarLog = "✅ [SIDE-STEP] Đã né vật cản bằng trượt ngang và bắt lại tâm line S3 ổn định!";
         Serial.println(lastRadarLog);
       }
       break;
@@ -2093,9 +2172,9 @@ void updateAutoLineEngine() {
     case LINE_PK_TURN2: {
       unsigned long el = now - lineStateStartTime;
       bool seen = (activeCount >= 1 && activeCount <= 4);
-      if (el > 250 && !seen) turnLost = true;                 // mắt đã rời khỏi line
+      if (el > 450 && !seen) turnLost = true;                 // mắt đã rời khỏi line / vạch ngang
       if (turnLost && seen && turnTouchMs == 0) turnTouchMs = now;   // quay gần hết 180° mắt bắt lại line
-      int rp = (turnTouchMs == 0) ? 175 : 140;                // bắt lại line thì quay chậm lại để căn S3
+      int rp = (turnTouchMs == 0) ? 195 : 148;                // bắt lại line thì quay chậm lại để căn S3
       driveWheelsDirect(1, -1, -1, 1, rp, "TR");              // quay phải tại chỗ
       bool done = (turnTouchMs != 0) && (s3 == 1 || (now - turnTouchMs) >= 600);
       if (done) {
@@ -2215,26 +2294,21 @@ void updateAutoLineEngine() {
 // -----------------------------------------------------------------------------
 // 8. ĐIỀU KHIỂN CÀNG NÂNG BTS7960 (KHỎE, NHẠY CHO TẢI 1KG) & CÒI BÍP-BÍP (GPIO4)
 // -----------------------------------------------------------------------------
-void triggerShortBeep(unsigned long ms = 120) {
+void triggerShortBeep(unsigned long ms) {
   buzzerShortBeepUntil = millis() + ms;
   digitalWrite(BUZZER_PIN, HIGH);
 }
 
 // Kiểm tra trạng thái cảnh báo vật cản tự động trên chân GPIO4 (Còi + 2 LED Đỏ hàn chung 1 Transistor):
-//  - KHI ĐỨNG YÊN: Dù có vật cản chắn trước mắt cảm biến cũng KHÔNG KÊU, KHÔNG NHÁY!
-//  - CHỈ KÊU BÍP-BÍP & NHÁY 2 LED ĐỎ KHI:
-//      1. Người dùng ĐANG BẤM DI CHUYỂN về phía cảm biến mà gặp vật cản (hoặc đang đi mà bất ngờ có vật cản chắn)
-//      2. Hoặc xe đang tự động di chuyển (Dò Line / Chạy chương trình Train) mà gặp vật cản trên đường
+//  - CHỈ KÊU BÍP-BÍP & NHÁY 2 LED ĐỎ ở CHẾ ĐỘ TỰ HÀNH (Dò Line / Chạy Train) khi gặp vật cản!
+//  - Lái thủ công KHÔNG BAO GIỜ tự khóa phanh hay hú còi cản trở người lái.
 bool isAutoObstacleAlarmActive(unsigned long now) {
   bool inPalletManeuver = isAutoLineRunning &&
                           (lineState >= LINE_PK_TURN1 && lineState <= LINE_DROP_BACKOUT);
   bool autoLineObs = isAutoLineRunning && !inPalletManeuver &&
                      (lineState == LINE_OBS_STOP_WAIT || lineState == LINE_OBS_SCAN_3WAY ||
                       lineState == LINE_OBS_SURROUND_BACK || lineState == LINE_OBS_SURROUND_WAIT);
-  bool manualMovingObs = (!isAutoLineRunning && !isTrainPlaying && !isTrainLineRecActive) &&
-                         isObstacleDetected &&
-                         (driverHeldMoveCmd.length() > 0 && isManualMoveTowardSensor(driverHeldMoveCmd, isForkliftMode));
-  return manualMovingObs || buzzerAlarmActive || autoLineObs || (now < hazardBeepUntil);
+  return buzzerAlarmActive || autoLineObs || (now < hazardBeepUntil);
 }
 
 void updateBuzzerAlarm() {
@@ -2317,9 +2391,9 @@ void liftUp() {
   forkStartTime = millis();
   isForkMoving = true;
   currentForkDir = 1;
-  // NÂNG MẠNH: dùng tối đa 100% xung (đã tách pin riêng cho BTS7960), xuất phát 210 PWM thắng ma sát tĩnh vít me
-  targetForkPwm = (powerLevel == 0) ? 240 : 255;
-  if (actualForkPwm < 210) actualForkPwm = 210;
+  // NÂNG MẠNH: dùng tối đa 100% xung (đã tách pin riêng cho BTS7960), xuất phát 225 PWM thắng ma sát tĩnh vít me
+  targetForkPwm = (powerLevel == 0) ? 248 : 255;
+  if (actualForkPwm < 225) actualForkPwm = 225;
   lastForkRampTime = millis();
 
   if (isForkInverted) applyForkPwmRaw(0, actualForkPwm);
@@ -2347,8 +2421,8 @@ void liftDown() {
   forkStartTime = millis();
   isForkMoving = true;
   currentForkDir = -1;
-  targetForkPwm = (powerLevel == 0) ? 215 : 240;
-  if (actualForkPwm < 150) actualForkPwm = 150;
+  targetForkPwm = (powerLevel == 0) ? 230 : 250;
+  if (actualForkPwm < 190) actualForkPwm = 190;
   lastForkRampTime = millis();
 
   if (isForkInverted) applyForkPwmRaw(actualForkPwm, 0);
@@ -3332,25 +3406,11 @@ void processCommand(String cmd) {
     }
     if (baseMoveCmd == "S") {
       driverHeldMoveCmd = "";
-      hazardBeepUntil = 0; // Nhả nút di chuyển (xe đứng yên) -> tắt ngay tiếng còi báo vật cản!
+      hazardBeepUntil = 0;
       updateBuzzerAlarm();
     } else {
+      // Lái thủ công tự do 100%: dù có vật cản trước cảm biến cũng KHÔNG tự phanh chặn người lái
       driverHeldMoveCmd = baseMoveCmd;
-      // KHÓA AN TOÀN CHỐNG ĐÂM VẬT CẢN KHI LÁI TAY:
-      // Nếu phía trước cảm biến đang có vật cản (isObstacleDetected == true) mà người lái bấm đi thẳng về phía vật cản:
-      // -> Dừng xe ngay lập tức, kêu BÍP-BÍP & nháy 2 LED đỏ theo còi, chỉ cho phép đi thẳng khi đường đã trống (>32cm)!
-      // (Người lái vẫn được phép bấm Lùi, Trượt ngang hoặc Xoay để tránh ra khỏi vật cản)
-      if (isObstacleDetected && isManualMoveTowardSensor(baseMoveCmd, isForkliftMode)) {
-        stopAllMotors();
-        currentMotion = "S";
-        hazardBeepUntil = millis() + 600; // Bíp & nháy 2 LED đỏ khi bấm đi thẳng mà đang vướng vật cản
-        updateBuzzerAlarm();
-        sonarHistorySeq++;
-        lastRadarLog = "⛔ [KHÓA CHỐNG VA CHẠM #" + String(sonarHistorySeq) +
-                       "] Vật cản cách " + String(currentDistanceCm) + " cm! Chờ đường trống mới đi thẳng được (hoặc Lùi/Rẽ).";
-        Serial.println(lastRadarLog);
-        return;
-      }
     }
     if (isTraining) {
       trainRecordAction(baseMoveCmd, isForkliftMode ? 1 : 0);
@@ -4051,46 +4111,16 @@ void loop() {
     long rawPing = readSinglePingCm(sonarTimeout);
     currentDistanceCm = pushSonarMedianSample(rawPing);
 
-    // Phát hiện vật cản phía trước cảm biến HC-SR04 (có Hysteresis: <= 28cm kích hoạt, >= 32cm mới xóa)
-    // Xác nhận 2 lần trung vị liên tiếp (~90ms) để chống 100% nhiễu ma:
+    // Cập nhật cờ vật cản HC-SR04 cho hiển thị trạng thái (Hysteresis: <= 28cm bật, >= 32cm tắt)
+    // Chỉ phục vụ hiển thị & chế độ tự hành — KHÔNG phanh/chặn khi người dùng đang lái thủ công!
     if (currentDistanceCm >= 4 && currentDistanceCm <= OBSTACLE_STOP_CM) {
       if (manualObsConfirmCount < 10) manualObsConfirmCount++;
       if (manualObsConfirmCount >= 2) {
         isObstacleDetected = true;
-        // Khi xe ĐANG DI CHUYỂN về phía cảm biến (kể cả đang có người lái) mà bất ngờ phát hiện vật cản:
-        // -> LẬP TỨC DỪNG XE NGAY & KÊU CÒI BÍP-BÍP + NHÁY 2 LED ĐỎ THEO CÒI!
-        // (Còn nếu xe đang đứng yên thì chỉ ghi nhận khoảng cách, KHÔNG KÊU CÒI!)
-        if (!isAutoLineRunning && !isTrainPlaying && !isTrainLineRecActive &&
-            isManualMoveTowardSensor(currentMotion, isForkliftMode)) {
-          driverHeldMoveCmd = currentMotion;
-          stopAllMotors();
-          currentMotion = "S";
-          hazardBeepUntil = now + 900; // Bíp cảnh báo ngay lúc vừa phanh gấp
-          updateBuzzerAlarm();
-          sonarHistorySeq++;
-          lastRadarLog = "🚨 [PHANH KHẨN CHỐNG VA CHẠM #" + String(sonarHistorySeq) +
-                         "] Vật cản bất ngờ cách " + String(currentDistanceCm) + " cm! Xe lập tức dừng & còi kêu + 2 LED đỏ nháy.";
-          Serial.println(lastRadarLog);
-        }
       }
     } else if (currentDistanceCm >= 32) {
       manualObsConfirmCount = 0;
-      if (isObstacleDetected) {
-        isObstacleDetected = false;
-        hazardBeepUntil = 0;
-        updateBuzzerAlarm();
-        sonarHistorySeq++;
-        lastRadarLog = "✅ [ĐƯỜNG ĐÃ TRỐNG #" + String(sonarHistorySeq) +
-                       "] Phía trước đã thoáng -> Tắt còi cảnh báo & mở khóa cho xe đi thẳng!";
-        Serial.println(lastRadarLog);
-        // Nếu người lái vẫn đang giữ nút Tiến trên App chưa nhả ('S' chưa gửi) -> Khi trống đường tự đi thẳng tiếp!
-        if (!isAutoLineRunning && !isTrainPlaying && !isTrainLineRecActive &&
-            driverHeldMoveCmd.length() > 0 && currentMotion == "S" &&
-            isManualMoveTowardSensor(driverHeldMoveCmd, isForkliftMode) &&
-            (now - lastHeartbeat <= WATCHDOG_TIMEOUT)) {
-          executeMotion(driverHeldMoveCmd);
-        }
-      }
+      isObstacleDetected = false;
     }
   }
 
