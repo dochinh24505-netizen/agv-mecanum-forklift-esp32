@@ -48,8 +48,8 @@ WebServer server(80);
 // 2. SƠ ĐỒ CHÂN KẾT NỐI PHẦN CỨNG ESP32
 // -----------------------------------------------------------------------------
 // Bo L298N #1: PHÍA CỘT NÂNG FOMEX (Bánh sau khi dò line)
-#define MOTOR_FOMEX_L_IN1 13 // Motor 0 (bl): GPIO13 Tiến, GPIO12 Lùi
-#define MOTOR_FOMEX_L_IN2 12
+#define MOTOR_FOMEX_L_IN1 12 // Motor 0 (bl): GPIO12 Tiến, GPIO13 Lùi (đã đảo khớp dây vật lý 12<->13)
+#define MOTOR_FOMEX_L_IN2 13
 #define MOTOR_FOMEX_R_IN3 27 // Motor 1 (br): GPIO27 Tiến, GPIO14 Lùi
 #define MOTOR_FOMEX_R_IN4 14
 
@@ -123,12 +123,14 @@ unsigned long rearKickUntil[4]      = {0, 0, 0, 0}; // Xung bứt phá 85ms (255
 bool          wheelNeedsKick[4]     = {false, false, false, false};
 unsigned long globalMotorDeadTimeUntil = 0; // Đồng bộ thời gian chờ chung cho CẢ 4 BÁNH — KHÔNG BAO GIỜ bánh chạy trước bánh chạy sau!
 
-// Hệ số bù riêng từng bánh lưu Flash NVS (70%..140%): [0]=BL(D13/12), [1]=BR(D27/14), [2]=FL(D26/25), [3]=FR(D33/32)
-float wheelGain[4] = {1.00f, 1.00f, 1.00f, 1.00f};
-const unsigned long REAR_KICK_MS = 85; // 85ms full 248 PWM đồng bộ CẢ 4 BÁNH thắng ma sát tĩnh!
+// Hệ số bù cân bằng tải 4 bánh lưu Flash NVS (70%..140%): [0]=BL(D12/13), [1]=BR(D27/14), [2]=FL(D26/25), [3]=FR(D33/32)
+// Đầu nâng M0/M1 gánh cột nâng nặng -> +12%; đầu cảm biến M2/M3 nhẹ -> 94% giúp 4 bánh kéo khỏe đều nhau!
+const uint8_t DEFAULT_WHEEL_GAIN_PCT[4] = {112, 112, 94, 94};
+float wheelGain[4] = {1.12f, 1.12f, 0.94f, 0.94f};
+const unsigned long REAR_KICK_MS = 85; // 85ms kick đồng bộ CẢ 4 BÁNH (áp dụng wheelGain từng bánh) thắng ma sát tĩnh!
 
 // Thông số FINAL đồng bộ tuyệt đối 4 bánh cho xe nặng ~3kg (3S EVE 25P):
-// powerLevel: 0 = ECO (120..190), 1 = CHUẨN 3KG (128..248 - Mặc định), 2 = KHỎE/TURBO (132..248)
+// powerLevel: 0 = ECO (120..190), 1 = CHUẨN 3KG (130..248 - Mặc định), 2 = KHỎE/TURBO (132..248)
 int powerLevel                        = 1;
 const int START_MIN_PWM               = 128;  // Thắng ma sát tĩnh đồng thời CẢ 4 BÁNH trên khung 3kg!
 const int RAMP_STEP_UP                = 28;   // Tăng đồng bộ cả 4 bánh (~30ms đạt tốc chuẩn) vừa khỏe vừa êm nguồn 3S
@@ -162,16 +164,17 @@ int calculatePWM(int percent) {
     else if (percent <= 70) return map(percent, 40, 70, 160, 212);
     else return map(percent, 70, 100, 212, 248);
   } else {
-    // 1: CHUẨN 3KG (Mặc định): Rất chậm 20% ~133 PWM | Chậm 35% ~149 PWM | Vừa 50% ~171 PWM | 100% = 248 PWM
-    if (percent <= 25) return map(percent, 15, 25, 128, 138);
-    else if (percent <= 40) return map(percent, 25, 40, 138, 155);
-    else if (percent <= 70) return map(percent, 40, 70, 155, 205);
-    else return map(percent, 70, 100, 205, 248);
+    // 1: CHUẨN 3KG (Mặc định): Rất chậm 20% ~136 PWM | Chậm 35% ~154 PWM | Vừa 50% ~178 PWM | 100% = 248 PWM
+    if (percent <= 25) return map(percent, 15, 25, 130, 142);
+    else if (percent <= 40) return map(percent, 25, 40, 142, 160);
+    else if (percent <= 70) return map(percent, 40, 70, 160, 215);
+    else return map(percent, 70, 100, 215, 248);
   }
 }
 
-int currentSpeedPercent = 70;
-int currentSpeed = 202;
+int manualSpeedPercent  = 75;
+int currentSpeedPercent = 75;
+int currentSpeed        = 220;
 String currentMotion = "S";
 unsigned long lastHeartbeat = 0;
 const unsigned long WATCHDOG_TIMEOUT = 10000;
@@ -778,17 +781,19 @@ void updateMotionRamping() {
       continue;
     }
 
-    // Bứt phá tức thì 248 PWM trong 95ms khi khởi hành từ 0 (giải phóng ma sát tĩnh cho 4 con lăn)!
+    // Bứt phá tức thì 85ms đồng bộ theo hệ số bù từng bánh khi khởi hành từ 0!
     if (wheelNeedsKick[i]) {
       wheelNeedsKick[i] = false;
       rearKickUntil[i] = now + REAR_KICK_MS;
-      actualMotorSpeed[i] = 248;
-      applyHardwarePWM(i, motorDir[i], 248);
+      int kickPwm = constrain((int)roundf(248.0f * wheelGain[i]), 0, 248);
+      actualMotorSpeed[i] = kickPwm;
+      applyHardwarePWM(i, motorDir[i], kickPwm);
       continue;
     }
     if (rearKickUntil[i] != 0) {
       if (now < rearKickUntil[i]) {
-        applyHardwarePWM(i, motorDir[i], 248);
+        int kickPwm = constrain((int)roundf(248.0f * wheelGain[i]), 0, 248);
+        applyHardwarePWM(i, motorDir[i], kickPwm);
         continue;
       } else {
         rearKickUntil[i] = 0;
@@ -866,15 +871,16 @@ void setTargetMecanumIndividual(int8_t flDir, int flSpd, int8_t frDir, int frSpd
       else calcF *= trimRight;
       targetMotorSpeed[i] = constrain((int)roundf(calcF), 0, 248);
 
-      // Kích bứt phá thắng ma sát tĩnh đồng thời CẢ 4 BÁNH (xung đều khỏe như nhau 248 PWM trong 85ms)
+      // Kích bứt phá thắng ma sát tĩnh đồng thời CẢ 4 BÁNH (áp dụng wheelGain từng bánh trong 85ms)
       bool shouldKick = true;
       if (wasStopped) {
         if (!anyWheelReversing && now >= globalMotorDeadTimeUntil) {
           if (shouldKick) {
             rearKickUntil[i] = now + REAR_KICK_MS;
             wheelNeedsKick[i] = false;
-            actualMotorSpeed[i] = 248;
-            applyHardwarePWM(i, motorDir[i], 248);
+            int kickPwm = constrain((int)roundf(248.0f * wheelGain[i]), 0, 248);
+            actualMotorSpeed[i] = kickPwm;
+            applyHardwarePWM(i, motorDir[i], kickPwm);
           } else {
             actualMotorSpeed[i] = min(START_MIN_PWM, targetMotorSpeed[i]);
             applyHardwarePWM(i, motorDir[i], actualMotorSpeed[i]);
@@ -1267,7 +1273,7 @@ void loadWheelGainsFromFlash() {
   trainPrefs.begin("agv_wheel", true);
   for (int i = 0; i < 4; i++) {
     String key = "wg" + String(i);
-    int pct = trainPrefs.getUChar(key.c_str(), 100);
+    int pct = trainPrefs.getUChar(key.c_str(), DEFAULT_WHEEL_GAIN_PCT[i]);
     wheelGain[i] = constrain(pct, 70, 140) / 100.0f;
   }
   trainPrefs.end();
@@ -1286,7 +1292,7 @@ void saveWheelGainsToFlash() {
 // Hàm kiểm tra trực tiếp từng bánh riêng lẻ (chẩn đoán ngay bánh nào phía càng nâng không quay!)
 void runSingleWheelDiagnostic(int wheelIdx) {
   const char* names[4] = {
-    "M0: BL Sau-Trái phía càng nâng (D13/D12)",
+    "M0: BL Sau-Trái phía càng nâng (D12/D13)",
     "M1: BR Sau-Phải phía càng nâng (D27/D14)",
     "M2: FL Trước-Phải phía cảm biến (D26/D25)",
     "M3: FR Trước-Trái phía cảm biến (D33/D32)"
@@ -1412,6 +1418,9 @@ void stopAutoLine(String reason) {
   if (lineState == LINE_PK_LIFT || lineState == LINE_DROP_LOWER) stopForklift();
   lineState = LINE_IDLE;
   stopAllMotors();
+  // Khôi phục lại tốc độ lái tay ban đầu (không để bị kẹt tốc độ chậm của dò line!)
+  currentSpeedPercent = manualSpeedPercent;
+  currentSpeed = calculatePWM(manualSpeedPercent);
   lineStatusText = reason;
   sonarHistorySeq++;
   lastRadarLog = "⏹ [DÒ LINE] " + reason;
@@ -3364,7 +3373,8 @@ void processCommand(String cmd) {
     if (isTrainPlaying) stopTrainPlayback("Ngắt chương trình Train");
     isForkliftMode = false;
     stopAllMotors();
-    currentSpeedPercent = 70;
+    manualSpeedPercent = 80;
+    currentSpeedPercent = 80;
     currentSpeed = calculatePWM(currentSpeedPercent);
     sonarHistorySeq++;
     lastRadarLog = "🚗 [CHẾ ĐỘ CRUISE] Đầu cảm biến HC-SR04 làm chuẩn.";
@@ -3376,7 +3386,8 @@ void processCommand(String cmd) {
     if (isTrainPlaying) stopTrainPlayback("Ngắt chương trình Train");
     isForkliftMode = true;
     stopAllMotors();
-    currentSpeedPercent = 55;
+    manualSpeedPercent = 70;
+    currentSpeedPercent = 70;
     currentSpeed = calculatePWM(currentSpeedPercent);
     sonarHistorySeq++;
     lastRadarLog = "🏗️ [CHẾ ĐỘ FORKLIFT] Đầu tiến = Đầu có cần nâng!";
@@ -3494,12 +3505,12 @@ void processCommand(String cmd) {
   else if (cmd == "TEST_M3")     { runSingleWheelDiagnostic(3); }
   else if (cmd == "TEST_WHEELS") { runSingleWheelDiagnostic(-1); }
   else if (cmd == "WHEEL_RESET") {
-    for (int i = 0; i < 4; i++) wheelGain[i] = 1.00f;
+    for (int i = 0; i < 4; i++) wheelGain[i] = DEFAULT_WHEEL_GAIN_PCT[i] / 100.0f;
     saveWheelGainsToFlash();
-    Serial.println("[WHEEL] Đã đặt lại hệ số 4 bánh về 100%!");
+    Serial.println("[WHEEL] Đã đặt lại hệ số cân bằng tải 4 bánh (112/112/94/94%)!");
   }
   else if (cmd.startsWith("WHEEL_GAIN:")) {
-    // Cú pháp: WHEEL_GAIN:<0..3>:<70..140>  (0=BL D13/12, 1=BR D27/14, 2=FL D26/25, 3=FR D33/32)
+    // Cú pháp: WHEEL_GAIN:<0..3>:<70..140>  (0=BL D12/13, 1=BR D27/14, 2=FL D26/25, 3=FR D33/32)
     int c1 = cmd.indexOf(':');
     int c2 = cmd.indexOf(':', c1 + 1);
     if (c1 != -1 && c2 != -1) {
@@ -3558,6 +3569,7 @@ void processCommand(String cmd) {
   }
   else if (cmd.startsWith("SPEED:")) {
     int val = constrain(cmd.substring(6).toInt(), 15, 100);
+    manualSpeedPercent = val;
     currentSpeedPercent = val;
     currentSpeed = calculatePWM(val);
     lineSpeedPercent = constrain(val, 15, 90);
@@ -3927,16 +3939,16 @@ void handleWebRoot() {
     <div class="card">
       <div style="font-size:13px;color:#fbbf24;font-weight:bold;margin-bottom:6px">🔧 TEST &amp; BÙ TỐC ĐỘ TỪNG BÁNH (LƯU FLASH)</div>
       <div style="display:flex;gap:4px;margin-bottom:6px">
-        <button class="btn" style="flex:1;padding:6px 0;font-size:10.5px" onclick="send('TEST_M0')">M0 BL<br>D13/12</button>
+        <button class="btn" style="flex:1;padding:6px 0;font-size:10.5px" onclick="send('TEST_M0')">M0 BL<br>D12/13</button>
         <button class="btn" style="flex:1;padding:6px 0;font-size:10.5px" onclick="send('TEST_M1')">M1 BR<br>D27/14</button>
         <button class="btn" style="flex:1;padding:6px 0;font-size:10.5px" onclick="send('TEST_M2')">M2 FL<br>D26/25</button>
         <button class="btn" style="flex:1;padding:6px 0;font-size:10.5px" onclick="send('TEST_M3')">M3 FR<br>D33/32</button>
       </div>
       <div style="display:flex;gap:4px;align-items:center;justify-content:center;font-size:11px;margin-bottom:6px">
-        M0:<input id="wg0" type="number" value="100" min="70" max="140" style="width:44px;background:#090d16;color:#00ff9d;border:1px solid #334155;border-radius:5px;padding:3px;text-align:center">
-        M1:<input id="wg1" type="number" value="100" min="70" max="140" style="width:44px;background:#090d16;color:#00ff9d;border:1px solid #334155;border-radius:5px;padding:3px;text-align:center">
-        M2:<input id="wg2" type="number" value="100" min="70" max="140" style="width:44px;background:#090d16;color:#00ff9d;border:1px solid #334155;border-radius:5px;padding:3px;text-align:center">
-        M3:<input id="wg3" type="number" value="100" min="70" max="140" style="width:44px;background:#090d16;color:#00ff9d;border:1px solid #334155;border-radius:5px;padding:3px;text-align:center">
+        M0:<input id="wg0" type="number" value="112" min="70" max="140" style="width:44px;background:#090d16;color:#00ff9d;border:1px solid #334155;border-radius:5px;padding:3px;text-align:center">
+        M1:<input id="wg1" type="number" value="112" min="70" max="140" style="width:44px;background:#090d16;color:#00ff9d;border:1px solid #334155;border-radius:5px;padding:3px;text-align:center">
+        M2:<input id="wg2" type="number" value="94" min="70" max="140" style="width:44px;background:#090d16;color:#00ff9d;border:1px solid #334155;border-radius:5px;padding:3px;text-align:center">
+        M3:<input id="wg3" type="number" value="94" min="70" max="140" style="width:44px;background:#090d16;color:#00ff9d;border:1px solid #334155;border-radius:5px;padding:3px;text-align:center">
       </div>
       <div style="display:flex;gap:6px">
         <button class="btn" style="flex:1.3;padding:7px 0;font-size:11.5px;border-color:#22c55e;color:#4ade80" onclick="saveWheelWeb()">💾 Lưu bù 4 bánh (%)</button>

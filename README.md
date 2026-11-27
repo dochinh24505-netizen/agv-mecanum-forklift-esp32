@@ -61,7 +61,7 @@
 
 | Module / Thiết bị | Chân trên Module | Chân ESP32 | Vai trò & Ghi chú kỹ thuật |
 | :--- | :--- | :---: | :--- |
-| **L298N #1 (Phía cột nâng)** | `IN1`, `IN2` / `IN3`, `IN4` | `GPIO13`, `12` / `GPIO27`, `14` | Bánh sau trái (`BL`) & sau phải (`BR`), giữ jumper `ENA/ENB`, PWM `1 kHz` |
+| **L298N #1 (Phía cột nâng)** | `IN1`, `IN2` / `IN3`, `IN4` | `GPIO12`, `13` / `GPIO27`, `14` | Bánh sau trái (`BL`) & sau phải (`BR`), giữ jumper `ENA/ENB`, PWM `1 kHz` |
 | **L298N #2 (Phía đầu line)** | `IN1`, `IN2` / `IN3`, `IN4` | `GPIO26`, `25` / `GPIO33`, `32` | Bánh trước trái (`FL`) & trước phải (`FR`), giữ jumper `ENA/ENB`, PWM `1 kHz` |
 | **BTS7960 43A (Nâng hạ)** | `RPWM`, `LPWM`, `R_EN/L_EN` | `GPIO18`, `GPIO19`, `3V3` | `GPIO18` nâng càng, `GPIO19` hạ càng; kéo trục vít me `T8` qua **JGY-370** |
 | **Công tắc hành trình (Nâng hạ)** | `C` / `NO` (`KW12-3`) | `GPIO21` (Trên) / `GPIO16` (Dưới) | `INPUT_PULLUP` (chạm = `LOW`, chống dội `20 ms`); tự dừng & khóa chiều chạm đỉnh/đáy |

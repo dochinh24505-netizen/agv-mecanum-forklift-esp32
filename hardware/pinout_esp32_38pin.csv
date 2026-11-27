@@ -1,6 +1,6 @@
 Module,Module_Pin,ESP32_GPIO,Signal_Type,Power_Rail,Notes
-L298N_1_Rear_Fork,IN1,GPIO13,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh sau trai (BL) - Tien; giu jumper ENA
-L298N_1_Rear_Fork,IN2,GPIO12,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh sau trai (BL) - Lui (strapping pin)
+L298N_1_Rear_Fork,IN1,GPIO12,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh sau trai (BL) - Tien (da doi 12<->13, strapping pin); giu jumper ENA
+L298N_1_Rear_Fork,IN2,GPIO13,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh sau trai (BL) - Lui (da doi 12<->13)
 L298N_1_Rear_Fork,IN3,GPIO27,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh sau phai (BR) - Tien; giu jumper ENB
 L298N_1_Rear_Fork,IN4,GPIO14,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh sau phai (BR) - Lui
 L298N_2_Front_Line,IN1,GPIO26,PWM_OUT (LEDC 1kHz),12V_Pin1_VS / 5V_XL4016_VSS,Banh truoc trai (FL) - Tien; giu jumper ENA
