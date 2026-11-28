@@ -41,13 +41,14 @@ HC-SR04 ECHO (5V) ──── [ R1 = 1 kΩ ] ──┬──► ESP32 GPIO17 (~
 ```
 
 ### 3.2. Cấu hình hai mạch cầu H L298N & BTS7960
-- Giữ nguyên jumper `ENA` và `ENB` trên cả hai mạch L298N vì ESP32 xuất xung `LEDC PWM 1 kHz` trực tiếp vào tám chân `IN1 – IN4`.
-- Trên mạch công suất **BTS7960 43A (IBT_2)** điều khiển cơ cấu nâng hạ trục vít me `T8` qua khớp nối trục **Cardan**: đấu `R_EN` và `L_EN` chung mức `+3,3 V`, điều khiển `RPWM` (**GPIO18**) và `LPWM` (**GPIO19**) khởi động mềm `PWM 135 → 238`, giới hạn an toàn `18 giây`.
+- Giữ nguyên jumper `ENA` và `ENB` trên cả hai mạch L298N vì ESP32 xuất xung `LEDC PWM 1 kHz` trực tiếp vào tám chân `IN1 – IN4` điều khiển 4 động cơ giảm tốc **DC 9V**.
+- Trên mạch công suất **BTS7960 43A (IBT_2)** điều khiển cơ cấu nâng hạ trục vít me `T8` qua khớp nối trục **Cardan**: đấu `VCC`, `R_EN` và `L_EN` chung mức `+3,3 V` (khớp logic 3,3 V của IC đệm `74HC244` và mở sẵn hai chiều cầu H), điều khiển `RPWM` (**GPIO18**) và `LPWM` (**GPIO19**) khởi động mềm `PWM 135 → 238`, nâng ổn định tải trọng **`1,0 kg`**, giới hạn bảo vệ an toàn **`35 giây`**.
 
-### 3.3. Đấu nối 2 công tắc hành trình cột nâng (KW12-3)
-- **Công tắc TRÊN (`LIMIT_UP`):** `C` → `GND`, `NO` → **`GPIO21`** (`INPUT_PULLUP`, chạm = `LOW`, tự dừng & khóa chiều NÂNG, vẫn cho phép HẠ).
-- **Công tắc DƯỚI (`LIMIT_DOWN`):** `C` → `GND`, `NO` → **`GPIO16`** (`INPUT_PULLUP`, chạm = `LOW`, tự dừng & khóa chiều HẠ, vẫn cho phép NÂNG).
-- **Dời chân mắt dò line giữa `S3` (`OUT3`):** chuyển từ `GPIO21` sang **`GPIO36 (SP)`** (`Input-Only`) để nhường chân `GPIO21` có trở kéo lên nội bộ cho công tắc hành trình TRÊN (không cần điện trở ngoài, tránh hoàn toàn chân boot `GPIO0`).
+### 3.3. Đấu nối 2 công tắc hành trình cột nâng (KW11-N)
+- **Công tắc TRÊN (`LIMIT_UP`):** `1 (COM)` → `GND`, `3 (NO)` → **`GPIO21`** (`INPUT_PULLUP`, chạm = `LOW`, chống dội `20 ms`, tự dừng & khóa chiều NÂNG, vẫn cho phép HẠ).
+- **Công tắc DƯỚI (`LIMIT_DOWN`):** `1 (COM)` → `GND`, `3 (NO)` → **`GPIO16`** (`INPUT_PULLUP`, chạm = `LOW`, chống dội `20 ms`, tự dừng & khóa chiều HẠ, vẫn cho phép NÂNG).
+- **Dời chân mắt dò line giữa `S3` (`OUT3`):** chuyển từ `GPIO21` sang **`GPIO36 (SP)`** (`Input-Only`) để nhường chân `GPIO21` có trở kéo lên nội bộ cho công tắc hành trình TRÊN.
+- **Còi cảnh báo & Đèn:** Còi **Buzzer 5V chủ động** nối **`GPIO4`**, đèn LED trắng nối **`GPIO2`** (khóa cứng `LOW 0 V` khi khởi động).
 
 ### 3.4. Quy trình nạp firmware an toàn qua USB (Tránh lỗi Boot / USB Code 43)
 - Bo mở rộng xanh hàn hai hàng rào cái `1×19` để tháo lắp ESP32 38 chân thuận tiện.

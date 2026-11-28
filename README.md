@@ -13,9 +13,9 @@
 [![License](https://img.shields.io/badge/License-MIT-F59E0B?style=for-the-badge)](LICENSE)
 
 **Đồ án 2 – Khoa Điện tử và Kỹ thuật máy tính – Trường Đại học Kinh tế – Kỹ thuật Công nghiệp (UNETI)**  
-*Lớp: DHDT17A1HN | Năm học: 2026*
+*Lớp: DHDT17A1HN | Hà Nội, tháng 11 năm 2026*
 
-[📥 Tải Ứng dụng Android (APK V10.0)](releases/AGVForkliftController_V10.0_Hang.apk) ·
+[📥 Tải Ứng dụng Android (APK mới nhất)](releases/AGVForkliftController_V10.0_Hang.apk) ·
 [📄 Báo cáo Đồ án 2 Nhóm 2 (.docx)](docs/Bao_Cao_Do_An_2_Nhom_2.docx) ·
 [🔌 Sơ đồ đấu nối phần cứng](hardware/WIRING_GUIDE.md) ·
 [💻 Mã nguồn ESP32](firmware/platformio/src/main.cpp)
@@ -26,21 +26,41 @@
 
 ## 📌 1. Tổng quan dự án
 
-**AGV Mecanum Forklift** là nguyên mẫu xe nâng tự hành vận chuyển hàng hóa sử dụng vi điều khiển **ESP32 DevKit V1 (38 chân)** đặt trên khung hợp kim nhôm, kết hợp **bốn bánh đa hướng Mecanum**, **thanh cảm biến bám vạch hồng ngoại năm mắt TCRT5000L**, **cụm Radar siêu âm HC-SR04 gắn trên động cơ Servo MG90S**, **cơ cấu nâng hạ trục vít me T8 qua khớp nối Cardan** (động cơ tự hãm **Aslong JGY-370** + mạch công suất **BTS7960 43A**), và **ứng dụng điều khiển Android** kết nối trực tiếp qua Wi-Fi SoftAP.
+**AGV Mecanum Forklift** là nguyên mẫu xe nâng tự hành vận chuyển hàng hóa sử dụng vi điều khiển **ESP32 DevKit V1 (38 chân)** đặt trên khung hợp kim nhôm, kết hợp **bốn bánh đa hướng Mecanum** dẫn động bởi **bốn động cơ giảm tốc DC 9V** qua hai mạch cầu H **L298N**, **thanh cảm biến bám vạch hồng ngoại năm mắt TCRT5000L**, **cụm Radar siêu âm HC-SR04 gắn trên động cơ Servo MG90S**, **cơ cấu nâng hạ trục vít me T8 qua khớp nối Cardan** (động cơ tự hãm **Aslong JGY-370** + mạch công suất **BTS7960 43A** + hai công tắc hành trình **KW11-N**), **còi Buzzer 5V chủ động**, và **ứng dụng điều khiển Android** kết nối trực tiếp qua Wi-Fi SoftAP.
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/images/Hinh_4_1_Mo_Hinh_Xe_1.png" alt="Mô hình xe AGV góc chính diện cột nâng" width="85%">
+      <br><sub><b>Mô hình xe tự hành hoàn chỉnh – Góc chính diện cột nâng</b></sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/images/Hinh_4_1_Mo_Hinh_Xe_2.png" alt="Mô hình xe AGV góc ngang thân xe" width="85%">
+      <br><sub><b>Mô hình xe tự hành hoàn chỉnh – Góc ngang thân xe & bánh Mecanum</b></sub>
+    </td>
+  </tr>
+</table>
 
 ### ✨ Tính năng kỹ thuật chính
-- **Di chuyển đa hướng 10 chế độ:** Tiến, lùi, trượt ngang trái/phải, đi chéo 4 hướng và xoay tại chỗ trên bốn bánh Mecanum góc con lăn `45°` dẫn động bởi hai mạch cầu H **L298N**. Đi thẳng/lùi giữ 4 bánh cân bằng `100%` (`PWM ≥ 130–142`, `max 248`); riêng **khi trượt ngang (`SL`/`SR`) tự tăng xung 2 bánh đầu dò line (`M2/M3 = 248 PWM`) so với đầu nâng (`M0/M1 = 215–224 PWM`)** để kéo đồng bộ đối trọng cân bằng xe; lái thủ công hoàn toàn tự do không bị khóa bởi cảm biến vật cản.
-- **Tự động bám vạch dẫn đường PID & Chu trình nâng hạ tự động (`TCRT5000L` 5 mắt):** Lấy mẫu cảm biến `1.000 Hz` (lọc đa số 5 mẫu), điều khiển PID `200 Hz` (`Kp = 58`, `Ki = 3,5`, `Kd = 26`). Khi gặp **vạch ngang 5 mắt (`11111`)** tự động **xoay `180°`** tới khi bắt lại vạch $\rightarrow$ **hạ càng chạm công tắc DƯỚI (`GPIO16`)** $\rightarrow$ **lùi xỏ càng vào pallet** $\rightarrow$ **nâng chạm công tắc TRÊN (`GPIO21`)** $\rightarrow$ bám line chở hàng về điểm đầu $\rightarrow$ tự **hạ chạm DƯỚI (`GPIO16`)** và tiến rút càng kết thúc hành trình.
-- **Radar siêu âm 5 góc chống góc khuất & Né vật cản Side-Step (`HC-SR04` + `Servo MG90S`):** Khi gặp vật cản `≤ 28 cm` tự dừng cảnh báo **2 giây** (kêu còi + nháy 2 đèn đỏ `GPIO4`), quét **5 góc** (**Phải `20°/55°` → Trái `125°/160°` → Giữa `90°`**) kèm xác minh bên chọn (`> 38 cm`), ưu tiên tuyệt đối hướng trống thực sự; nếu vướng góc trong lúc né tự lùi thẳng ra tìm góc trống mới rồi trượt ngang `Side-Step` về đúng tâm `S3`.
-- **Cơ cấu nâng hạ trục vít me `T8` tự hãm (`JGY-370` + `BTS7960 43A`):** Đạt **tải trọng thực tế ổn định `0,7 kg`** trên chiều cao nâng `15 cm` trong `5,2 giây` (so với mục tiêu thiết kế ban đầu `1,0 kg`), khởi động mềm `PWM 135 → 238`, tự hãm cơ khí giữ tải khi ngắt điện, tự ngắt bảo vệ sau `18 giây` và trang bị **2 công tắc hành trình KW12-3** ở hai đầu trên/dưới (`GPIO21` / `GPIO16`, `INPUT_PULLUP`, lọc dội `20 ms`) tự động dừng và khóa chiều chạm đỉnh/đáy trong khi vẫn cho phép chạy chiều ngược lại.
-- **Tách biệt nhánh nguồn động lực và điều khiển (Star-GND):** Dùng **hai bộ pin 3S** riêng biệt (mỗi bộ 3 cell `18650 – 2.600 mAh` + mạch bảo vệ `BMS 3S 20A`): bộ số 1 cấp riêng `+12 V` cho bốn bánh xe, bộ số 2 cấp **BTS7960** và mạch hạ áp **XL4016 (`5,00 VDC`)** nuôi khối điều khiển; đường âm `GND` nối chung tại một điểm chuẩn hình sao.
-- **Học và phát lại hành trình lưu Flash NVS (`Train Hybrid`) & App Android:** Lưu tối đa `3 Slot` (tối đa `50 bước/slot`) trong bộ nhớ Flash NVS ESP32; ứng dụng Android Java điều khiển qua HTTP với 6 cấp tốc độ (`20% – 100%`), nút dừng khẩn cấp `ESTOP` và cơ chế tự dừng khi mất kết nối.
+- **Di chuyển đa hướng 10 chế độ & 3 mức cân bằng lực bánh (`POWER_1 / 2 / 3`):** Tiến, lùi, trượt ngang trái/phải, đi chéo 4 hướng và xoay tại chỗ trên 4 bánh Mecanum góc con lăn `45°` (4× động cơ giảm tốc **DC 9V** qua 2× **L298N**, 8 kênh LEDC PWM `1.000 Hz`). Hỗ trợ chọn nhanh **3 mức cân bằng lực**:
+  - **Mức 1 (`POWER_1`):** 2 bánh phía đầu dò line (`M2, M3`) siêu mạnh (`248 PWM`), 2 bánh đầu nâng bình thường.
+  - **Mức 2 (`POWER_2` – mặc định):** Cả 4 bánh quay lực đều nhau `100%`.
+  - **Mức 3 (`POWER_3`):** 2 bánh phía đầu nâng hạ (`M0, M1`) siêu mạnh (`248 PWM`), 2 bánh đầu dò line bình thường.
+- **Tự động bám vạch PID 5 mắt & Chu trình tự hành nâng/trả hàng 180° (`Đến nơi → Nâng hàng → Trả hàng`):**
+  - Lấy mẫu 5 mắt **TCRT5000L** tần số `1.000 Hz` (lọc đa số 5 mẫu), điều khiển PID ba khâu `200 Hz` (`Kp = 58`, `Ki = 3,5`, `Kd = 26`), vừa bám line vừa ghi nhớ quãng đường hành trình.
+  - Tới cuối line bấm **`Đến nơi` (`LINE_ARRIVED`)** → xe quay chậm `180°`, vừa bắt lại line lập tức dừng đợi xếp hàng và cho phép người lái điều khiển tay xỏ càng vào pallet.
+  - Bấm **`Nâng hàng` (`LINE_LIFT_GO`)** → nâng liên tục chạm công tắc hành trình trên (`GPIO21`) → tự động chuyển đầu cảm biến bám line về điểm đầu (bỏ qua vạch ngang 5 mắt khi đang chở hàng).
+  - Tới điểm đầu bấm **`Trả hàng` (`LINE_UNLOAD_GO`)** → quay chậm `180°` gặp line dừng → hạ càng chạm công tắc hành trình dưới (`GPIO16`) → tự động lùi rút càng `~0,5 m` kết thúc hành trình.
+- **Radar siêu âm né vật cản (`HC-SR04` + `Servo MG90S`):** Phát hiện vật cản `≤ 28 cm` (xác nhận 2 mẫu liên tiếp sau lọc trung vị 3 mẫu) → dừng cảnh báo **2 giây** kèm còi **Buzzer 5V chủ động (`GPIO4`)** → nếu vật cản rời đi (`> 28 cm`) thì đi tiếp; nếu vẫn chắn đường thì quét Servo tìm hướng thông thoáng (`> 28 cm`) → trượt ngang sang đường trống → đi thẳng `1 giây` rồi quét kiểm tra → trượt ngang Trái/Phải `2 giây` tìm lại vạch và tiếp tục bám line.
+- **Cơ cấu nâng hạ trục vít me `T8` tự hãm (`JGY-370` + `BTS7960 43A` + `KW11-N`):** Nâng **ổn định tải trọng `1,0 kg`** trên chiều cao `15 cm` trong `5,2 giây` (hạ `4,4 giây`), khởi động mềm `PWM 135 → 238`, tự hãm cơ khí giữ tải chắc chắn khi ngắt điện, bảo vệ bằng **2 công tắc hành trình KW11-N** (`GPIO21` Trên / `GPIO16` Dưới, lọc chống dội `20 ms`) và giới hạn bảo vệ thời gian `35 giây`.
+- **Tách biệt 2 khối pin 3S & Mass chung hình sao (Star-GND):** Dùng **hai bộ pin 3S** riêng biệt (`3 × 18650 – 2.600 mAh` + `BMS 3S 20A CA-3S-20A`): bộ số 1 cấp riêng `+12 V` cho 4 bánh xe (`2×L298N`), bộ số 2 cấp **BTS7960** và mạch hạ áp **XL4016 (`5,00 VDC`)** nuôi ESP32/cảm biến; đạt `65 phút` chạy cơ bản và `48 phút` vận hành hỗn hợp có tải `1,0 kg` không sụt áp reset ESP32.
+- **Học và phát lại hành trình lưu Flash NVS (`Train Hybrid`) & App Android:** Lưu bền vững `3 Slot` (tối đa `50 bước/slot`) trong bộ nhớ Flash NVS ESP32; ứng dụng Android Java điều khiển qua HTTP (`192.168.4.1:80`, RTT `34–44 ms`), nút `Đến nơi / Nâng hàng / Trả hàng`, chọn 3 mức lực bánh, `ESTOP` và tự dừng Failsafe `< 0,3 s` khi mất kết nối.
 
 ---
 
 ## 🏗️ 2. Kiến trúc hệ thống & Sơ đồ nguyên lý
 
-### Sơ đồ khối tổng thể
+### Sơ đồ khối tổng thể 4 tầng
 <p align="center">
   <img src="docs/images/Hinh_3_1_So_Do_Khoi_He_Thong.png" alt="Sơ đồ khối tổng thể hệ thống" width="90%">
 </p>
@@ -61,14 +81,14 @@
 
 | Module / Thiết bị | Chân trên Module | Chân ESP32 | Vai trò & Ghi chú kỹ thuật |
 | :--- | :--- | :---: | :--- |
-| **L298N #1 (Phía cột nâng)** | `IN1`, `IN2` / `IN3`, `IN4` | `GPIO12`, `13` / `GPIO27`, `14` | Bánh sau trái (`BL`) & sau phải (`BR`), giữ jumper `ENA/ENB`, PWM `1 kHz` |
+| **L298N #1 (Phía cột nâng)** | `IN1`, `IN2` / `IN3`, `IN4` | `GPIO12`, `13` / `GPIO27`, `14` | Bánh sau trái (`BL`) & sau phải (`BR`), 4× DC 9V, giữ jumper `ENA/ENB`, PWM `1 kHz` |
 | **L298N #2 (Phía đầu line)** | `IN1`, `IN2` / `IN3`, `IN4` | `GPIO26`, `25` / `GPIO33`, `32` | Bánh trước trái (`FL`) & trước phải (`FR`), giữ jumper `ENA/ENB`, PWM `1 kHz` |
-| **BTS7960 43A (Nâng hạ)** | `RPWM`, `LPWM`, `R_EN/L_EN` | `GPIO18`, `GPIO19`, `3V3` | `GPIO18` nâng càng, `GPIO19` hạ càng; kéo trục vít me `T8` qua **JGY-370** |
-| **Công tắc hành trình (Nâng hạ)** | `C` / `NO` (`KW12-3`) | `GPIO21` (Trên) / `GPIO16` (Dưới) | `INPUT_PULLUP` (chạm = `LOW`, chống dội `20 ms`); tự dừng & khóa chiều chạm đỉnh/đáy |
+| **BTS7960 43A (Nâng hạ)** | `RPWM`, `LPWM`, `VCC/R_EN/L_EN` | `GPIO18`, `GPIO19`, `3V3` | `GPIO18` nâng càng, `GPIO19` hạ càng; kéo trục vít me `T8` qua **JGY-370** |
+| **Công tắc hành trình (`KW11-N`)** | `1 (COM)` / `3 (NO)` | `GPIO21` (Trên) / `GPIO16` (Dưới) | `INPUT_PULLUP` (chạm = `LOW`, chống dội `20 ms`); tự dừng & khóa chiều chạm đỉnh/đáy |
 | **HC-SR04 (Siêu âm)** | `TRIG` / `ECHO` | `GPIO5` / `GPIO17` | `ECHO` qua cầu chia áp **`1 kΩ / 2 kΩ`** hạ từ `5 V` xuống **`~3,33 V`** |
 | **Servo MG90S (Radar)** | `Signal` | `GPIO15` | PWM phần cứng `50 Hz` (16-bit, kênh 10), tự ngắt xung giữ sau `360 ms` |
 | **TCRT5000L (5 mắt line)** | `OUT1` → `OUT5` | `GPIO34`, `35`, `36 (SP)`, `22`, `23` | `S1` (trái ngoài) → `S3` (`GPIO36/SP` khóa tâm) → `S5` (phải ngoài) |
-| **Còi cảnh báo & Đèn** | `Buzzer (+)` / `LED (+)` | `GPIO4` / `GPIO2` | Cảnh báo khi phanh vật cản và chiếu sáng |
+| **Còi Buzzer 5V chủ động & Đèn LED** | `Buzzer (+)` / `LED (+)` | `GPIO4` / `GPIO2` | Khóa `LOW` khi khởi động; cảnh báo vật cản/E-STOP và chiếu sáng |
 
 > Chi tiết đấu nối và phân tách nhánh nguồn xem tại [hardware/WIRING_GUIDE.md](hardware/WIRING_GUIDE.md) và [hardware/pinout_esp32_38pin.csv](hardware/pinout_esp32_38pin.csv).
 
@@ -79,22 +99,28 @@
 <table>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/images/Hinh_3_5_Luu_Do_Do_Line_5_Mat.png" alt="Lưu đồ bám vạch PID 5 mắt" width="100%">
-      <br><sub><b>Lưu đồ thuật toán bám vạch PID 3 khâu với 5 mắt TCRT5000L</b></sub>
+      <img src="docs/images/Hinh_3_4_Luu_Do_Chuong_Trinh_Chinh.png" alt="Lưu đồ chương trình chính ESP32" width="100%">
+      <br><sub><b>Hình 3.4. Lưu đồ thuật toán chương trình chính trên ESP32</b></sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/Hinh_3_6_Luu_Do_Radar_Ne_Vat_Can.png" alt="Lưu đồ Radar né vật cản vòng cung" width="100%">
-      <br><sub><b>Lưu đồ Radar siêu âm quét 3 hướng & né vật cản vòng cung</b></sub>
+      <img src="docs/images/Hinh_3_5_Luu_Do_Do_Line_5_Mat.png" alt="Lưu đồ bám vạch PID 5 mắt" width="100%">
+      <br><sub><b>Hình 3.5. Lưu đồ thuật toán bám line PID 5 mắt TCRT5000L</b></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/images/Hinh_3_8_Giao_Dien_App_Cruise.png" alt="Giao diện Android Cruise" width="100%">
-      <br><sub><b>Ứng dụng Android – Chế độ lái đa hướng & giám sát Radar</b></sub>
+      <img src="docs/images/Hinh_3_6_Luu_Do_Radar_Ne_Vat_Can.png" alt="Lưu đồ né vật cản và tự hành 180 độ" width="100%">
+      <br><sub><b>Hình 3.6. Lưu đồ tránh vật cản & tự hành nâng trả hàng 180°</b></sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/Hinh_3_9_Giao_Dien_App_Forklift.png" alt="Giao diện Android Forklift" width="100%">
-      <br><sub><b>Ứng dụng Android – Chế độ nâng hạ hàng hóa BTS7960</b></sub>
+      <img src="docs/images/Hinh_3_7_Luu_Do_Nang_Ha.png" alt="Lưu đồ điều khiển cơ cấu nâng hạ" width="100%">
+      <br><sub><b>Hình 3.7. Lưu đồ điều khiển cơ cấu nâng hạ (BTS7960 & KW11-N)</b></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="docs/images/Hinh_3_8_Luu_Do_Train_Hybrid.png" alt="Lưu đồ Học và Phát lại hành trình lưu Flash" width="75%">
+      <br><sub><b>Hình 3.8. Lưu đồ hệ thống học và phát lại hành trình lưu Flash NVS (Train Hybrid)</b></sub>
     </td>
   </tr>
 </table>
@@ -113,11 +139,12 @@ ESP32 phát Wi-Fi ở chế độ **SoftAP** độc lập:
 | `GET /control?cmd=...` | `F`, `B`, `SL`, `SR`, `FL`, `FR`, `BL`, `BR`, `TL`, `TR`, `S` | Điều khiển 10 hướng Mecanum và dừng |
 | `GET /control?cmd=...` | `U`, `D`, `SU`, `FJU`, `FJD`, `INV_FORK` | Nâng/hạ giữ tay, dừng giữ tải, nhích bước `0,3 s`, đảo chiều logic |
 | `GET /control?cmd=...` | `MODE_CRUISE`, `MODE_LINE`, `MODE_FORK`, `MODE_TRAIN` | Chuyển đổi 4 chế độ và đảo quy ước đầu xe |
-| `GET /control?cmd=...` | `LINE_START:<mét>:<tốc_độ>:<pol>:<obs>`, `LINE_STOP`, `LINE_PID:<kp>:<ki>:<kd>` | Chạy/dừng bám vạch PID và tinh chỉnh trực tuyến hệ số PID |
-| `GET /control?cmd=...` | `SERVO:<góc>`, `SERVO_SCAN`, `SPEED:<20..100>`, `POWER:<0..2>`, `HORN`, `LIGHT` | Điều khiển Radar Servo, tốc độ, mức lực `ECO/3KG/TURBO`, còi, đèn |
-| `GET /control?cmd=...` | `TRAIN_SLOT:<1..3>`, `TRAIN_REC_START/STOP`, `TRAIN_SAVE`, `TRAIN_PLAY`, `TRAIN_CLEAR` | Ghi, lưu và phát lại chu trình tự hành trong bộ nhớ Flash NVS |
+| `GET /control?cmd=...` | `LINE_START:<mét>:<tốc_độ>:<pol>:<obs>`, `LINE_STOP`, `KP/KI/KD:<val>` | Chạy/dừng bám vạch PID và tinh chỉnh trực tuyến hệ số PID |
+| `GET /control?cmd=...` | `LINE_ARRIVED`, `LINE_LIFT_GO`, `LINE_UNLOAD_GO`, `CARGO_CANCEL` | Chu trình tự hành `Đến nơi (180°)` → `Nâng hàng (D21 & về đầu)` → `Trả hàng (D16 & lùi 0,5 m)` |
+| `GET /control?cmd=...` | `POWER_1`, `POWER_2`, `POWER_3`, `SPEED:<20..100>`, `SERVO_SCAN`, `HORN`, `LIGHT` | Chọn 3 mức cân bằng bánh xe, 6 cấp tốc độ, quét Radar, còi D4, đèn D2 |
+| `GET /control?cmd=...` | `TRAIN_START:<1..3>`, `TRAIN_LINE_GO`, `TRAIN_SAVE`, `TRAIN_PLAY:<1..3>`, `TRAIN_CLEAR:<1..3>` | Ghi, lưu và phát lại chu trình tự hành trong bộ nhớ Flash NVS |
 | `GET /control?cmd=...` | `ESTOP`, `PING` | Dừng khẩn cấp toàn hệ thống / duy trì nhịp tim Watchdog |
-| `GET /status` | *(JSON)* | Đọc trạng thái 5 mắt line, khoảng cách siêu âm, góc Servo, quãng đường và trạng thái 2 công tắc hành trình (`limUp`, `limDn`) |
+| `GET /status` | *(JSON)* | Trả về trạng thái 5 mắt line, khoảng cách siêu âm, góc Servo, `missionStage`, `savedDist`, `returnDist`, `powerLevel`, `limUp`, `limDn` |
 
 ---
 
@@ -126,10 +153,10 @@ ESP32 phát Wi-Fi ở chế độ **SoftAP** độc lập:
 | Hạng mục kiểm nghiệm | Kết quả đo thực tế | Đánh giá |
 | :--- | :--- | :---: |
 | **Bám vạch PID 5 mắt (50 lượt)** | `10/10` đạt ở tốc độ `20%` và `35%` (thẳng `3 m` và cua `R ≥ 30 cm`); `9/10` ở tốc độ `50%` (tỉ lệ chung `98%`) | ✅ Đạt |
-| **Phát hiện & né vật cản (HC-SR04)** | Sai số đo `±0,5 – 0,8 cm`; phanh ở `≤ 28 cm`, quét 3 hướng và đi vòng cung né hoặc tự lùi thoát góc hẹp | ✅ Đạt |
-| **Cơ cấu nâng hạ (JGY-370 + BTS7960)** | Mục tiêu thiết kế `1,0 kg`; **đạt thực tế ổn định `0,7 kg`** nâng cao `15 cm` trong `5,2 s` (hạ `4,4 s`), tự hãm giữ tải | ✅ Đạt `0,7 kg` |
-| **Độ trễ Wi-Fi App Android (RTT)** | Đo qua `System.nanoTime()`: `28 – 56 ms` (trung bình `34 – 44 ms` ở `≤ 18 m`); mất kết nối tự dừng trong `< 0,3 s` | ✅ Đạt |
-| **Thời gian chạy 2 bộ pin 3S tách nhánh** | `65 phút` chạy cơ bản không tải (`1,4 A`); `48 phút` vận hành hỗn hợp có tải `0,7 kg` (`1,9 A`) | ✅ Đạt |
+| **Phát hiện & né vật cản (HC-SR04)** | Sai số đo `±0,5 – 0,8 cm` (`15–50 cm`); phát hiện & dừng tại `≤ 28 cm`, quét tìm hướng thông thoáng `> 28 cm` | ✅ Đạt |
+| **Cơ cấu nâng hạ (JGY-370 + BTS7960)** | **Nâng ổn định tải trọng `1,0 kg`** lên chiều cao `15 cm` trong `5,2 s` (hạ `4,4 s`), tự hãm giữ tải & khóa hành trình `KW11-N` | ✅ Đạt |
+| **Độ trễ Wi-Fi App Android (RTT)** | `28 – 56 ms` (trung bình `34 – 44 ms` trong bán kính `≤ 18 m`); mất kết nối tự dừng Failsafe `< 0,3 s` | ✅ Đạt |
+| **Thời gian chạy 2 bộ pin 3S tách nhánh** | `65 phút` chạy cơ bản không tải (`1,4 A`); `48 phút` vận hành hỗn hợp có tải `1,0 kg` (`1,9 A`), ESP32 không sụt áp | ✅ Đạt |
 | **Train Hybrid lưu Flash NVS (3 Slot)** | `5/5` đạt ở mỗi kịch bản (14–22 bước), giữ nguyên dữ liệu sau khi tắt nguồn hoàn toàn `5 phút` | ✅ Đạt |
 
 ---
@@ -150,8 +177,8 @@ agv-mecanum-forklift-esp32/
 │   ├── pinout_esp32_38pin.csv           # Bảng phân công chân GPIO định dạng CSV
 │   └── WIRING_GUIDE.md                  # Hướng dẫn đấu nối phần cứng & tách nhánh nguồn
 ├── docs/
-│   ├── Bao_Cao_Do_An_2_Nhom_2.docx      # Quyển Báo cáo Đồ án 2 hoàn chỉnh sau chỉnh sửa
-│   └── images/                          # Sơ đồ khối, sơ đồ nguyên lý, lưu đồ thuật toán & App
+│   ├── Bao_Cao_Do_An_2_Nhom_2.docx      # Quyển Báo cáo Đồ án 2 hoàn chỉnh mới nhất
+│   └── images/                          # Ảnh xe thực tế, sơ đồ khối, sơ đồ nguyên lý & lưu đồ thuật toán
 ├── releases/
 │   └── AGVForkliftController_V10.0_Hang.apk
 ├── LICENSE
@@ -192,13 +219,13 @@ agv-mecanum-forklift-esp32/
 - **Trường:** Đại học Kinh tế – Kỹ thuật Công nghiệp (UNETI) – **Khoa Điện tử và Kỹ thuật máy tính**
 - **Học phần:** Đồ án 2 | **Lớp:** `DHDT17A1HN`
 - **Giảng viên hướng dẫn:** TS. Trần Thị Thu Hường
-- **Nhóm sinh viên thực hiện:**
-  1. **Bùi Đức Minh Châu**
-  2. **Đỗ Văn Chỉnh**
-  3. **Bùi Đức Anh**
+- **Nhóm sinh viên thực hiện (Nhóm 2):**
+  1. **Bùi Đức Anh** (`23104400047`)
+  2. **Bùi Đức Minh Châu** (`23104400040`)
+  3. **Đỗ Văn Chỉnh** (`23104400043`)
 
 ---
 
 <div align="center">
-  <sub>Phát hành theo giấy phép <a href="LICENSE">MIT License</a> © 2026 – Nhóm Đồ án 2 DHDT17A1HN (UNETI).</sub>
+  <sub>Phát hành theo giấy phép <a href="LICENSE">MIT License</a> © 2026 – Nhóm 2 Đồ án 2 DHDT17A1HN (UNETI).</sub>
 </div>

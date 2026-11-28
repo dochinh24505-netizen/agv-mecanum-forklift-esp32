@@ -541,6 +541,55 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
+                <!-- 3 mức cân lực 4 bánh: Đầu Line / Đều 4B / Đầu Nâng -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnCrPwr1"
+                        style="@style/CleanButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="25dp"
+                        android:layout_marginEnd="3dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:singleLine="true"
+                        android:text="M1: Line mạnh"
+                        android:textColor="@color/text_navy_dark"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnCrPwr2"
+                        style="@style/CleanButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="25dp"
+                        android:layout_marginEnd="3dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_selected"
+                        android:singleLine="true"
+                        android:text="M2: Đều 4B"
+                        android:textColor="@color/white"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnCrPwr3"
+                        style="@style/CleanButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="25dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_tag_unselected"
+                        android:singleLine="true"
+                        android:text="M3: Nâng mạnh"
+                        android:textColor="@color/text_navy_dark"
+                        android:textSize="9sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
                 <!-- Khoảng thở linh hoạt đẩy mục Dò line xuống gọn đẹp -->
                 <View
                     android:layout_width="match_parent"
@@ -550,7 +599,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:layout_marginBottom="7dp"
+                    android:layout_marginBottom="5dp"
                     android:background="@color/divider_soft" />
 
                 <TextView
@@ -561,54 +610,88 @@
                     android:singleLine="true"
                     android:text="〰  Dò line"
                     android:textColor="@color/text_navy_dark"
-                    android:textSize="12.5sp"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
+                    android:layout_marginTop="5dp"
                     android:orientation="horizontal">
 
                     <Button
                         android:id="@+id/btnQuickLineStart"
                         style="@style/CleanButtonStyle"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_marginEnd="6dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
                         android:layout_weight="1.15"
                         android:background="@drawable/btn_line_start"
                         android:singleLine="true"
                         android:text="▶  Bắt đầu"
                         android:textColor="@color/white"
-                        android:textSize="12sp"
+                        android:textSize="11.5sp"
                         android:textStyle="bold" />
 
                     <Button
                         android:id="@+id/btnQuickLineStop"
                         style="@style/CleanButtonStyle"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
+                        android:layout_height="32dp"
                         android:layout_weight="0.95"
                         android:background="@drawable/btn_line_stop"
                         android:singleLine="true"
                         android:text="■  Dừng"
                         android:textColor="@color/red_text"
-                        android:textSize="12sp"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnQuickArrive"
+                        style="@style/CleanButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_cyber_fomex_down"
+                        android:singleLine="true"
+                        android:text="📍 Đến nơi"
+                        android:textColor="@color/blue_dark_text"
+                        android:textSize="10.5sp"
                         android:textStyle="bold" />
 
                     <Button
-                        android:id="@+id/btnQuickCargo"
+                        android:id="@+id/btnQuickLiftGo"
                         style="@style/CleanButtonStyle"
                         android:layout_width="0dp"
-                        android:layout_height="36dp"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="0.95"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_line_start"
+                        android:singleLine="true"
+                        android:text="⬆ Nâng hàng"
+                        android:textColor="@color/white"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnQuickUnloadGo"
+                        style="@style/CleanButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="1"
                         android:background="@drawable/btn_lift"
                         android:singleLine="true"
-                        android:text="📦 Hàng"
+                        android:text="⬇ Trả hàng"
                         android:textColor="@color/white"
-                        android:textSize="12sp"
+                        android:textSize="10.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -1156,6 +1239,64 @@
                             android:textSize="10sp"
                             android:textStyle="bold" />
                     </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="7dp"
+                        android:includeFontPadding="false"
+                        android:text="Cân lực 4 bánh (Đầu Dò Line / Đều / Đầu Nâng):"
+                        android:textColor="@color/text_slate_muted"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btnLnPwr1"
+                            style="@style/CleanButtonStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="26dp"
+                            android:layout_marginEnd="3dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/btn_tag_unselected"
+                            android:singleLine="true"
+                            android:text="M1: Line mạnh"
+                            android:textColor="@color/text_navy_dark"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnLnPwr2"
+                            style="@style/CleanButtonStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="26dp"
+                            android:layout_marginEnd="3dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/btn_tag_selected"
+                            android:singleLine="true"
+                            android:text="M2: Đều 4B"
+                            android:textColor="@color/white"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+
+                        <Button
+                            android:id="@+id/btnLnPwr3"
+                            style="@style/CleanButtonStyle"
+                            android:layout_width="0dp"
+                            android:layout_height="26dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/btn_tag_unselected"
+                            android:singleLine="true"
+                            android:text="M3: Nâng mạnh"
+                            android:textColor="@color/text_navy_dark"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
             </ScrollView>
 
@@ -1263,7 +1404,7 @@
                     android:includeFontPadding="false"
                     android:padding="6dp"
                     android:singleLine="true"
-                    android:text="Đặt mắt giữa S3 (D21) lên vạch băng dính đen"
+                    android:text="Đặt mắt giữa S3 (D36) lên vạch băng dính đen"
                     android:textColor="@color/text_navy_dark"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
@@ -1320,7 +1461,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:includeFontPadding="false"
-                        android:text="Tự bám vạch PD 200Hz &amp; quét 3 hướng né vật cản ≤ 28 cm"
+                        android:text="Bấm Bắt đầu để dò line &amp; nhớ hành trình -> Đến nơi -> Nâng hàng -> Trả hàng"
                         android:textColor="@color/text_slate_muted"
                         android:textSize="9.5sp" />
                 </LinearLayout>
@@ -1328,8 +1469,8 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
-                    android:layout_marginTop="8dp"
-                    android:layout_weight="1"
+                    android:layout_marginTop="6dp"
+                    android:layout_weight="0.52"
                     android:orientation="horizontal">
 
                     <Button
@@ -1338,11 +1479,11 @@
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_marginEnd="6dp"
-                        android:layout_weight="1.25"
+                        android:layout_weight="1.3"
                         android:background="@drawable/btn_line_start"
                         android:text="▶  Bắt đầu dò line"
                         android:textColor="@color/white"
-                        android:textSize="14sp"
+                        android:textSize="13.5sp"
                         android:textStyle="bold" />
 
                     <Button
@@ -1350,24 +1491,60 @@
                         style="@style/CleanButtonStyle"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="0.95"
+                        android:layout_weight="1"
                         android:background="@drawable/btn_line_stop"
                         android:text="■  Dừng lại"
                         android:textColor="@color/red_text"
-                        android:textSize="14sp"
+                        android:textSize="13.5sp"
                         android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_marginTop="5dp"
+                    android:layout_weight="0.48"
+                    android:orientation="horizontal">
 
                     <Button
-                        android:id="@+id/btnLineCargo"
+                        android:id="@+id/btnLineArrive"
                         style="@style/CleanButtonStyle"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="0.95"
-                        android:background="@drawable/btn_lift"
-                        android:text="📦  HÀNG"
+                        android:layout_marginEnd="5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_cyber_fomex_down"
+                        android:singleLine="true"
+                        android:text="📍  Đến nơi"
+                        android:textColor="@color/blue_dark_text"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnLineLiftGo"
+                        style="@style/CleanButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_line_start"
+                        android:singleLine="true"
+                        android:text="⬆  Nâng hàng"
                         android:textColor="@color/white"
-                        android:textSize="14sp"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnLineUnloadGo"
+                        style="@style/CleanButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_lift"
+                        android:singleLine="true"
+                        android:text="⬇  Trả hàng"
+                        android:textColor="@color/white"
+                        android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -1652,12 +1829,46 @@
                         android:textStyle="bold" />
                 </LinearLayout>
 
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btnForkAutoLiftGo"
+                        style="@style/CleanButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="35dp"
+                        android:layout_marginEnd="5dp"
+                        android:layout_weight="1.15"
+                        android:background="@drawable/btn_line_start"
+                        android:singleLine="true"
+                        android:text="⬆ Nâng hàng &amp; Bám line về"
+                        android:textColor="@color/white"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnForkAutoUnloadGo"
+                        style="@style/CleanButtonStyle"
+                        android:layout_width="0dp"
+                        android:layout_height="35dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/btn_lift"
+                        android:singleLine="true"
+                        android:text="⬇ Trả hàng (Rút 0,5m)"
+                        android:textColor="@color/white"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
                 <Button
                     android:id="@+id/btnReturnCruise"
                     style="@style/CleanButtonStyle"
                     android:layout_width="match_parent"
                     android:layout_height="34dp"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="6dp"
                     android:background="@drawable/btn_tag_unselected"
                     android:text="←  Quay về màn hình Điều khiển"
                     android:textColor="@color/text_navy_dark"
@@ -1990,7 +2201,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:includeFontPadding="false"
-                    android:text="Lực động cơ (Xe 3 kg):"
+                    android:text="Cân lực 4 bánh (Đầu Line / Đều / Đầu Nâng):"
                     android:textColor="@color/text_slate_muted"
                     android:textSize="9sp"
                     android:textStyle="bold" />
@@ -2009,9 +2220,9 @@
                         android:layout_weight="1"
                         android:background="@drawable/btn_tag_unselected"
                         android:singleLine="true"
-                        android:text="ECO"
+                        android:text="M1: Line mạnh"
                         android:textColor="@color/text_navy_dark"
-                        android:textSize="9.5sp"
+                        android:textSize="8.5sp"
                         android:textStyle="bold" />
 
                     <Button
@@ -2020,12 +2231,12 @@
                         android:layout_width="0dp"
                         android:layout_height="26dp"
                         android:layout_marginStart="3dp"
-                        android:layout_weight="1.25"
+                        android:layout_weight="1"
                         android:background="@drawable/btn_tag_selected"
                         android:singleLine="true"
-                        android:text="3kg Chuẩn"
+                        android:text="M2: Đều 4B"
                         android:textColor="@color/white"
-                        android:textSize="9.5sp"
+                        android:textSize="8.5sp"
                         android:textStyle="bold" />
 
                     <Button
@@ -2037,9 +2248,9 @@
                         android:layout_weight="1"
                         android:background="@drawable/btn_tag_unselected"
                         android:singleLine="true"
-                        android:text="Khỏe"
+                        android:text="M3: Nâng mạnh"
                         android:textColor="@color/text_navy_dark"
-                        android:textSize="9.5sp"
+                        android:textSize="8.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>

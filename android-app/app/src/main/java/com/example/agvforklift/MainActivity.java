@@ -78,9 +78,11 @@ public class MainActivity extends AppCompatActivity {
     private Button btnModeManual, btnModeAutoLine;
     private TextView tvSpeedDisplay;
     private Button btnSpeedVerySlow, btnSpeedSlow, btnSpeedMedium, btnSpeedFast;
+    private Button btnCrPwr1, btnCrPwr2, btnCrPwr3;
     private SeekBar sbSpeed;
     private TextView tvLineMissionStatus;
     private Button btnQuickLineStart, btnQuickLineStop;
+    private Button btnQuickArrive, btnQuickLiftGo, btnQuickUnloadGo;
 
     private LinearLayout layoutDistanceBox;
     private TextView tvDistIcon, tvBigDistance, tvRadarSafetyText;
@@ -99,13 +101,14 @@ public class MainActivity extends AppCompatActivity {
     private SeekBar sbLineSpeed;
 
     private Button btnPolLow, btnPolHigh, btnPolAuto, btnInvertLineSteer;
+    private Button btnLnPwr1, btnLnPwr2, btnLnPwr3;
 
     private TextView tvEyeS1, tvEyeS2, tvEyeS3, tvEyeS4, tvEyeS5;
     private TextView tvLineCenteringStatus;
     private TextView tvLineRadarFront, tvLineRadarLeftRight;
     private TextView tvLineDistanceProgress, tvLineScreenStatus;
     private Button btnLineStart, btnLineStop;
-    private Button btnLineCargo, btnQuickCargo;
+    private Button btnLineArrive, btnLineLiftGo, btnLineUnloadGo;
 
     // View 3: Forklift View - Docking Pad & BTS7960 Master Controls
     private Button btnForkForward, btnForkBackward;
@@ -116,6 +119,7 @@ public class MainActivity extends AppCompatActivity {
 
     private TextView tvForkStatusMaster;
     private Button btnMasterForkUp, btnMasterForkStop, btnMasterForkDown;
+    private Button btnForkAutoLiftGo, btnForkAutoUnloadGo;
     private Button btnReturnCruise;
 
     // View 4: Train Hybrid View (3 Columns)
@@ -213,10 +217,16 @@ public class MainActivity extends AppCompatActivity {
         btnSpeedSlow = findViewById(R.id.btnSpeedSlow);
         btnSpeedMedium = findViewById(R.id.btnSpeedMedium);
         btnSpeedFast = findViewById(R.id.btnSpeedFast);
+        btnCrPwr1 = findViewById(R.id.btnCrPwr1);
+        btnCrPwr2 = findViewById(R.id.btnCrPwr2);
+        btnCrPwr3 = findViewById(R.id.btnCrPwr3);
         sbSpeed = findViewById(R.id.sbSpeed);
         tvLineMissionStatus = findViewById(R.id.tvLineMissionStatus);
         btnQuickLineStart = findViewById(R.id.btnQuickLineStart);
         btnQuickLineStop = findViewById(R.id.btnQuickLineStop);
+        btnQuickArrive = findViewById(R.id.btnQuickArrive);
+        btnQuickLiftGo = findViewById(R.id.btnQuickLiftGo);
+        btnQuickUnloadGo = findViewById(R.id.btnQuickUnloadGo);
 
         layoutDistanceBox = findViewById(R.id.layoutDistanceBox);
         tvDistIcon = findViewById(R.id.tvDistIcon);
@@ -252,6 +262,9 @@ public class MainActivity extends AppCompatActivity {
         btnPolHigh = findViewById(R.id.btnPolHigh);
         btnPolAuto = findViewById(R.id.btnPolAuto);
         btnInvertLineSteer = findViewById(R.id.btnInvertLineSteer);
+        btnLnPwr1 = findViewById(R.id.btnLnPwr1);
+        btnLnPwr2 = findViewById(R.id.btnLnPwr2);
+        btnLnPwr3 = findViewById(R.id.btnLnPwr3);
 
         tvEyeS1 = findViewById(R.id.tvEyeS1);
         tvEyeS2 = findViewById(R.id.tvEyeS2);
@@ -265,8 +278,9 @@ public class MainActivity extends AppCompatActivity {
         tvLineScreenStatus = findViewById(R.id.tvLineScreenStatus);
         btnLineStart = findViewById(R.id.btnLineStart);
         btnLineStop = findViewById(R.id.btnLineStop);
-        btnLineCargo = findViewById(R.id.btnLineCargo);
-        btnQuickCargo = findViewById(R.id.btnQuickCargo);
+        btnLineArrive = findViewById(R.id.btnLineArrive);
+        btnLineLiftGo = findViewById(R.id.btnLineLiftGo);
+        btnLineUnloadGo = findViewById(R.id.btnLineUnloadGo);
 
         // View 3: Forklift Controls
         btnForkForward = findViewById(R.id.btnForkForward);
@@ -285,6 +299,8 @@ public class MainActivity extends AppCompatActivity {
         btnMasterForkUp = findViewById(R.id.btnMasterForkUp);
         btnMasterForkStop = findViewById(R.id.btnMasterForkStop);
         btnMasterForkDown = findViewById(R.id.btnMasterForkDown);
+        btnForkAutoLiftGo = findViewById(R.id.btnForkAutoLiftGo);
+        btnForkAutoUnloadGo = findViewById(R.id.btnForkAutoUnloadGo);
         btnReturnCruise = findViewById(R.id.btnReturnCruise);
 
         // View 4: Train Hybrid Controls
@@ -531,6 +547,8 @@ public class MainActivity extends AppCompatActivity {
                 Toast.makeText(this, "Đang quét vật cản 3 hướng...", Toast.LENGTH_SHORT).show();
             });
         }
+        bindPowerLevelButtons(btnCrPwr1, btnCrPwr2, btnCrPwr3);
+        bindMissionStationButtons(btnQuickArrive, btnQuickLiftGo, btnQuickUnloadGo);
 
         // Nâng / Dừng / Hạ nhanh trên cột phải
         if (btnQuickForkUp != null) setupTouchButton(btnQuickForkUp, "U", "SU", "Đang nâng càng lên");
@@ -716,14 +734,8 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // Nút HÀNG: chưa mang hàng -> báo vật cản kế tiếp là pallet (xe tự quay đầu thọc càng nâng);
-        //           đang mang hàng -> dừng xe & hạ hàng tại chỗ.
-        View.OnClickListener cargoListener = v -> {
-            sendCommand("CARGO", "📦 HÀNG: báo pallet / hạ hàng");
-            Toast.makeText(this, "📦 Đã gửi lệnh HÀNG", Toast.LENGTH_SHORT).show();
-        };
-        if (btnLineCargo != null) btnLineCargo.setOnClickListener(cargoListener);
-        if (btnQuickCargo != null) btnQuickCargo.setOnClickListener(cargoListener);
+        bindMissionStationButtons(btnLineArrive, btnLineLiftGo, btnLineUnloadGo);
+        bindPowerLevelButtons(btnLnPwr1, btnLnPwr2, btnLnPwr3);
 
         if (btnLineStop != null) {
             btnLineStop.setOnClickListener(v -> {
@@ -834,6 +846,52 @@ public class MainActivity extends AppCompatActivity {
                 sendCommand("SU", "Đã dừng động cơ nâng hạ");
             });
         }
+        bindMissionStationButtons(null, btnForkAutoLiftGo, btnForkAutoUnloadGo);
+    }
+
+    private void bindMissionStationButtons(View btnArrive, View btnLiftGo, View btnUnloadGo) {
+        if (btnArrive != null) {
+            btnArrive.setOnClickListener(v -> {
+                sendCommand("LINE_ARRIVED", "Đã báo ĐẾN NƠI: quay chậm 180° chờ bốc hàng");
+                Toast.makeText(this, "Đến nơi: xe đang quay chậm 180° sang đầu nâng...", Toast.LENGTH_SHORT).show();
+            });
+        }
+        if (btnLiftGo != null) {
+            btnLiftGo.setOnClickListener(v -> {
+                sendCommand("LINE_LIFT_GO", "Đang nâng hàng chạm hành trình trên & dò line về điểm đầu...");
+                Toast.makeText(this, "Nâng hàng lên đỉnh & tự dò line quay về...", Toast.LENGTH_SHORT).show();
+            });
+        }
+        if (btnUnloadGo != null) {
+            btnUnloadGo.setOnClickListener(v -> {
+                sendCommand("LINE_UNLOAD_GO", "Đang quay 180°, hạ chạm hành trình dưới & lùi ~0.5m rút càng...");
+                Toast.makeText(this, "Trả hàng: quay 180°, hạ xuống đáy & lùi rút càng...", Toast.LENGTH_SHORT).show();
+            });
+        }
+    }
+
+    private void bindPowerLevelButtons(View btnP1, View btnP2, View btnP3) {
+        if (btnP1 != null) {
+            btnP1.setOnClickListener(v -> {
+                currentPowerLevel = 0;
+                updatePowerLevelUI();
+                sendCommand("POWER_1", "Mức 1: 2 bánh dò line siêu mạnh, 2 bánh nâng bình thường");
+            });
+        }
+        if (btnP2 != null) {
+            btnP2.setOnClickListener(v -> {
+                currentPowerLevel = 1;
+                updatePowerLevelUI();
+                sendCommand("POWER_2", "Mức 2: 4 bánh quay đều nhau");
+            });
+        }
+        if (btnP3 != null) {
+            btnP3.setOnClickListener(v -> {
+                currentPowerLevel = 2;
+                updatePowerLevelUI();
+                sendCommand("POWER_3", "Mức 3: 2 bánh đầu nâng siêu mạnh, 2 bánh dò line bình thường");
+            });
+        }
     }
 
     // =========================================================================
@@ -887,27 +945,7 @@ public class MainActivity extends AppCompatActivity {
                     sendCommand("TRAIN_CATCH_TOGGLE", "Đổi chế độ tự bắt line khi quay đầu"));
         }
 
-        if (btnPwrEco != null) {
-            btnPwrEco.setOnClickListener(v -> {
-                currentPowerLevel = 0;
-                updatePowerLevelUI();
-                sendCommand("POWER_ECO", "Lực motor: ECO tiết kiệm pin");
-            });
-        }
-        if (btnPwrStd != null) {
-            btnPwrStd.setOnClickListener(v -> {
-                currentPowerLevel = 1;
-                updatePowerLevelUI();
-                sendCommand("POWER_STD", "Lực motor: Chuẩn xe 3 kg");
-            });
-        }
-        if (btnPwrTurbo != null) {
-            btnPwrTurbo.setOnClickListener(v -> {
-                currentPowerLevel = 2;
-                updatePowerLevelUI();
-                sendCommand("POWER_TURBO", "Lực motor: Khỏe / Turbo");
-            });
-        }
+        bindPowerLevelButtons(btnPwrEco, btnPwrStd, btnPwrTurbo);
 
         if (btnTrainStart != null) {
             btnTrainStart.setOnClickListener(v -> {
@@ -957,6 +995,12 @@ public class MainActivity extends AppCompatActivity {
         setPillSelected(btnPwrEco,   currentPowerLevel == 0);
         setPillSelected(btnPwrStd,   currentPowerLevel == 1);
         setPillSelected(btnPwrTurbo, currentPowerLevel == 2);
+        setPillSelected(btnCrPwr1,   currentPowerLevel == 0);
+        setPillSelected(btnCrPwr2,   currentPowerLevel == 1);
+        setPillSelected(btnCrPwr3,   currentPowerLevel == 2);
+        setPillSelected(btnLnPwr1,   currentPowerLevel == 0);
+        setPillSelected(btnLnPwr2,   currentPowerLevel == 1);
+        setPillSelected(btnLnPwr3,   currentPowerLevel == 2);
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -1166,6 +1210,9 @@ public class MainActivity extends AppCompatActivity {
             double lineTarget = json.optDouble("lineTarget", 0.0);
             String lineStateStr = json.optString("lineState", "");
             boolean lineRun = json.optBoolean("lineRun", false);
+            String missionStage = json.optString("missionStage", "IDLE");
+            double savedDist = json.optDouble("savedDist", 0.0);
+            double returnDist = json.optDouble("returnDist", 0.0);
 
             if (layoutCruiseView.getVisibility() == View.VISIBLE) {
                 setSegmentSelected(btnModeManual, !lineRun);
@@ -1173,9 +1220,14 @@ public class MainActivity extends AppCompatActivity {
             }
 
             if (tvLineDistanceProgress != null) {
-                String targetTxt = (lineTarget > 0.05)
-                        ? String.format(Locale.US, "%.1f m", lineTarget)
-                        : "∞ Vô hạn";
+                String targetTxt;
+                if (lineTarget > 0.05) {
+                    targetTxt = String.format(Locale.US, "%.1f m", lineTarget);
+                } else if (("RETURNING".equals(missionStage) || "WAIT_UNLOAD".equals(missionStage)) && savedDist > 0.01) {
+                    targetTxt = String.format(Locale.US, "%.2f m (Nhớ)", savedDist);
+                } else {
+                    targetTxt = "∞ Nhớ hành trình";
+                }
                 tvLineDistanceProgress.setText(String.format(Locale.US,
                         "📏 Hành trình đã đi: %.2f m / Mục tiêu: %s", lineDist, targetTxt));
             }
@@ -1251,15 +1303,57 @@ public class MainActivity extends AppCompatActivity {
             } else if (trainPlay) {
                 setBottomStatus(trainStat.isEmpty() ? "Đang chạy chương trình Train Slot " + selectedTrainSlot : trainStat,
                         COLOR_BLUE_PRIMARY, COLOR_BLUE_PRIMARY, "▶");
-            } else if (lineRun) {
-                setBottomStatus("Đang tự động dò line 5 mắt (HC-SR04: " + (dist < 300 ? dist + " cm" : ">300 cm") + ")",
+            } else if ("TURNING_PICK".equals(missionStage)) {
+                setBottomStatus("Đang quay chậm 180° chuyển đầu nâng (gặp line là dừng ngay)...",
+                        COLOR_AMBER_WARN, COLOR_AMBER_WARN, "↻");
+            } else if ("WAIT_LOAD".equals(missionStage)) {
+                setBottomStatus("Đã xoay 180° thấy line! Xếp hàng & xỏ càng vào pallet rồi bấm 'Nâng hàng'",
+                        COLOR_GREEN_OK, COLOR_GREEN_OK, "✓");
+            } else if ("LIFTING".equals(missionStage)) {
+                setBottomStatus("Đang nâng hàng lên chạm công tắc hành trình trên...",
+                        COLOR_BLUE_PRIMARY, COLOR_BLUE_PRIMARY, "▲");
+            } else if ("RETURNING".equals(missionStage)) {
+                setBottomStatus("Đang mang hàng dò line về điểm đầu ("
+                                + String.format(Locale.US, "đã về %.2f / %.2f m", returnDist, savedDist) + ") — Tới nơi bấm 'Trả hàng'",
+                        COLOR_BLUE_PRIMARY, COLOR_BLUE_PRIMARY, "▶");
+            } else if ("WAIT_UNLOAD".equals(missionStage)) {
+                setBottomStatus("Đã về điểm đầu (~"
+                                + String.format(java.util.Locale.US, "%.2f", savedDist) + " m) — Bấm 'Trả hàng' để hạ & lùi 0.5m",
+                        COLOR_GREEN_OK, COLOR_GREEN_OK, "✓");
+            } else if ("UNLOADING".equals(missionStage)) {
+                setBottomStatus("Đang quay 180°, hạ chạm hành trình dưới & lùi ~0.5m rút hàng...",
+                        COLOR_AMBER_WARN, COLOR_AMBER_WARN, "▼");
+            } else if (lineRun || "WAIT_ARRIVE".equals(missionStage)) {
+                setBottomStatus("Đang dò line (~"
+                                + String.format(java.util.Locale.US, "%.2f", savedDist) + " m) — HC-SR04: "
+                                + (dist < 300 ? dist + " cm" : ">300 cm") + " — Tới nơi bấm 'Đến nơi'",
                         COLOR_BLUE_PRIMARY, COLOR_BLUE_PRIMARY, "▶");
             }
 
+            if (tvForkStatusMaster != null) {
+                if ("WAIT_LOAD".equals(missionStage)) {
+                    tvForkStatusMaster.setText("Đã quay 180°: Đẩy xe xỏ càng vào pallet rồi bấm NÂNG HÀNG");
+                    tvForkStatusMaster.setTextColor(COLOR_GREEN_OK);
+                } else if ("LIFTING".equals(missionStage)) {
+                    tvForkStatusMaster.setText("Đang nâng hàng lên công tắc hành trình trên để quay về...");
+                    tvForkStatusMaster.setTextColor(COLOR_BLUE_PRIMARY);
+                } else if ("UNLOADING".equals(missionStage)) {
+                    tvForkStatusMaster.setText("Đang quay 180°, hạ xuống hành trình dưới & lùi ~0.5m rút hàng...");
+                    tvForkStatusMaster.setTextColor(COLOR_AMBER_WARN);
+                }
+            }
+
             // Tự đồng bộ chế độ Forklift nếu ESP32 vừa khởi động lại trong khi App đang mở tab Nâng hạ
+            // (Không ép MODE_FORK khi xe đang nâng tự động hoặc dò line quay về sau lệnh Nâng hàng)
             String espMode = json.optString("mode", "CRUISE");
+            boolean allowAutoForkSync = !trainPlay
+                    && (!lineRun || "WAIT_LOAD".equals(missionStage))
+                    && !"TURNING_PICK".equals(missionStage)
+                    && !"LIFTING".equals(missionStage)
+                    && !"RETURNING".equals(missionStage)
+                    && !"UNLOADING".equals(missionStage);
             if (layoutForkliftView != null && layoutForkliftView.getVisibility() == View.VISIBLE
-                    && !"FORKLIFT".equals(espMode) && !trainPlay) {
+                    && !"FORKLIFT".equals(espMode) && allowAutoForkSync) {
                 espClient.sendCommand("MODE_FORK", null);
             }
 
@@ -1269,7 +1363,7 @@ public class MainActivity extends AppCompatActivity {
                 setBottomStatus(radarMsg, COLOR_NAVY_DARK, COLOR_BLUE_PRIMARY, "◎");
             }
 
-            // 6. Cập nhật 5 mắt cảm biến Dò line (S1=D34, S2=D35, S3=D21, S4=D22, S5=D23)
+            // 6. Cập nhật 5 mắt cảm biến Dò line (S1=D34, S2=D35, S3=D36, S4=D22, S5=D23)
             if (json.has("s")) {
                 JSONArray sArr = json.getJSONArray("s");
                 if (sArr.length() == 5) {
@@ -1287,7 +1381,7 @@ public class MainActivity extends AppCompatActivity {
 
                     if (tvLineCenteringStatus != null) {
                         if (s3 == 1 && s2 == 0 && s4 == 0) {
-                            tvLineCenteringStatus.setText("✓ Tâm line ở chính giữa (S3 – D21) → Xe đi thẳng");
+                            tvLineCenteringStatus.setText("✓ Tâm line ở chính giữa (S3 – D36) → Xe đi thẳng");
                             tvLineCenteringStatus.setTextColor(COLOR_GREEN_OK);
                         } else if (s1 == 1 || s2 == 1) {
                             tvLineCenteringStatus.setText("⬅ Vạch lệch trái (S1/S2) → Bánh xe căn trái về tâm");
@@ -1296,7 +1390,7 @@ public class MainActivity extends AppCompatActivity {
                             tvLineCenteringStatus.setText("➡ Vạch lệch phải (S4/S5) → Bánh xe căn phải về tâm");
                             tvLineCenteringStatus.setTextColor(COLOR_AMBER_WARN);
                         } else {
-                            tvLineCenteringStatus.setText("Đặt mắt giữa S3 (D21) lên vạch băng dính đen");
+                            tvLineCenteringStatus.setText("Đặt mắt giữa S3 (D36) lên vạch băng dính đen");
                             tvLineCenteringStatus.setTextColor(COLOR_SLATE_MUTED);
                         }
                     }
@@ -1309,7 +1403,21 @@ public class MainActivity extends AppCompatActivity {
                             s4 == 1 ? "■" : "□",
                             s5 == 1 ? "■" : "□");
                     if (tvLineMissionStatus != null) {
-                        tvLineMissionStatus.setText(lineRun ? ("〰  Dò line (" + sVisual + ")") : "〰  Dò line");
+                        if ("TURNING_PICK".equals(missionStage)) {
+                            tvLineMissionStatus.setText("↻ Quay 180° (" + sVisual + ")");
+                        } else if ("WAIT_LOAD".equals(missionStage)) {
+                            tvLineMissionStatus.setText("📦 Đợi bốc hàng • Bấm Nâng hàng");
+                        } else if ("LIFTING".equals(missionStage)) {
+                            tvLineMissionStatus.setText("▲ Đang nâng hàng (" + sVisual + ")");
+                        } else if ("RETURNING".equals(missionStage)) {
+                            tvLineMissionStatus.setText("⬅ Về điểm đầu (" + sVisual + ")");
+                        } else if ("WAIT_UNLOAD".equals(missionStage)) {
+                            tvLineMissionStatus.setText("🏁 Đã về đầu • Bấm Trả hàng");
+                        } else if ("UNLOADING".equals(missionStage)) {
+                            tvLineMissionStatus.setText("▼ Hạ & lùi 0.5m (" + sVisual + ")");
+                        } else {
+                            tvLineMissionStatus.setText(lineRun ? ("〰  Dò line (" + sVisual + ")") : "〰  Dò line");
+                        }
                     }
                     if (tvTrainEyesMini != null) {
                         tvTrainEyesMini.setText(sVisual);
