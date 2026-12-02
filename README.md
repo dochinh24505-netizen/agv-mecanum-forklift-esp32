@@ -48,13 +48,13 @@
   - **Mức 3 (`POWER_3`):** 2 bánh phía đầu nâng hạ (`M0, M1`) siêu mạnh (`248 PWM`), 2 bánh đầu dò line bình thường.
 - **Tự động bám vạch PID 5 mắt & Chu trình tự hành nâng/trả hàng 180° (`Đến nơi → Nâng hàng → Trả hàng`):**
   - Lấy mẫu 5 mắt **TCRT5000L** tần số `1.000 Hz` (lọc đa số 5 mẫu), điều khiển PID ba khâu `200 Hz` (`Kp = 58`, `Ki = 3,5`, `Kd = 26`), vừa bám line vừa ghi nhớ quãng đường hành trình.
-  - Tới cuối line bấm **`Đến nơi` (`LINE_ARRIVED`)** → xe quay chậm `180°`, vừa bắt lại line lập tức dừng đợi xếp hàng và cho phép người lái điều khiển tay xỏ càng vào pallet.
+  - Tới cuối line chạm **vạch ngang 5 mắt (`S1..S5 = 1`)** → xe **tự nhận diện trạm lấy hàng và tự động quay chậm `180°`**, vừa bắt lại line lập tức dừng đợi xếp hàng và cho phép người lái điều khiển tay xỏ càng vào pallet (đồng thời vẫn có thể chủ động bấm **`Đến nơi` (`LINE_ARRIVED`)** trên App bất kỳ lúc nào).
   - Bấm **`Nâng hàng` (`LINE_LIFT_GO`)** → nâng liên tục chạm công tắc hành trình trên (`GPIO21`) → tự động chuyển đầu cảm biến bám line về điểm đầu (bỏ qua vạch ngang 5 mắt khi đang chở hàng).
   - Tới điểm đầu bấm **`Trả hàng` (`LINE_UNLOAD_GO`)** → quay chậm `180°` gặp line dừng → hạ càng chạm công tắc hành trình dưới (`GPIO16`) → tự động lùi rút càng `~0,5 m` kết thúc hành trình.
-- **Radar siêu âm né vật cản (`HC-SR04` + `Servo MG90S`):** Phát hiện vật cản `≤ 28 cm` (xác nhận 2 mẫu liên tiếp sau lọc trung vị 3 mẫu) → dừng cảnh báo **2 giây** kèm còi **Buzzer 5V chủ động (`GPIO4`)** → nếu vật cản rời đi (`> 28 cm`) thì đi tiếp; nếu vẫn chắn đường thì quét Servo tìm hướng thông thoáng (`> 28 cm`) → trượt ngang sang đường trống → đi thẳng `1 giây` rồi quét kiểm tra → trượt ngang Trái/Phải `2 giây` tìm lại vạch và tiếp tục bám line.
-- **Cơ cấu nâng hạ trục vít me `T8` tự hãm (`JGY-370` + `BTS7960 43A` + `KW11-N`):** Nâng **ổn định tải trọng `1,0 kg`** trên chiều cao `15 cm` trong `5,2 giây` (hạ `4,4 giây`), khởi động mềm `PWM 135 → 238`, tự hãm cơ khí giữ tải chắc chắn khi ngắt điện, bảo vệ bằng **2 công tắc hành trình KW11-N** (`GPIO21` Trên / `GPIO16` Dưới, lọc chống dội `20 ms`) và giới hạn bảo vệ thời gian `35 giây`.
+- **Radar siêu âm né vật cản theo quỹ đạo vòng cung (`HC-SR04` + `Servo MG90S`):** Phát hiện vật cản `≤ 28 cm` (xác nhận 2 mẫu liên tiếp sau lọc trung vị 3 mẫu) → dừng cảnh báo **2 giây** kèm còi **Buzzer 5V chủ động (`GPIO4`)** → nếu vật cản rời đi (`> 28 cm`) thì đi tiếp; nếu vẫn chắn đường thì Servo quét hai bên rộng (`20°` Phải / `160°` Trái) tìm hướng thông thoáng (`> 28 cm`) → **di chuyển theo quỹ đạo vòng cung xoay 4 bánh chủ động (`driveObsPivot`)** vượt qua vật cản rồi cắt chéo tìm lại vạch đen, căn tâm `S3` tiếp tục bám line PID *(duy trì siêu âm `90°` bảo vệ chống đâm tường `≤ 18 cm` xuyên suốt mọi pha tiến)*.
+- **Cơ cấu nâng hạ trục vít me `T8` tự hãm (`JGY-370 90 RPM` + `BTS7960 43A` + `KW11-N`):** Nâng **ổn định tải trọng `1,0 kg`** trên chiều cao `15 cm` trong **`15,0 giây`** (hạ **`14,0 giây`**; không tải `12,5 s / 12,0 s`), khởi động mềm LEDC `PWM 225 → 255` (nâng) / `190 → 250` (hạ), tự hãm cơ khí giữ tải chắc chắn khi ngắt điện, bảo vệ bằng **2 công tắc hành trình KW11-N** (`GPIO21` Trên / `GPIO16` Dưới, lọc chống dội `20 ms`) và giới hạn bảo vệ thời gian `35 giây`.
 - **Tách biệt 2 khối pin 3S & Mass chung hình sao (Star-GND):** Dùng **hai bộ pin 3S** riêng biệt (`3 × 18650 – 2.600 mAh` + `BMS 3S 20A CA-3S-20A`): bộ số 1 cấp riêng `+12 V` cho 4 bánh xe (`2×L298N`), bộ số 2 cấp **BTS7960** và mạch hạ áp **XL4016 (`5,00 VDC`)** nuôi ESP32/cảm biến; đạt `65 phút` chạy cơ bản và `48 phút` vận hành hỗn hợp có tải `1,0 kg` không sụt áp reset ESP32.
-- **Học và phát lại hành trình lưu Flash NVS (`Train Hybrid`) & App Android:** Lưu bền vững `3 Slot` (tối đa `50 bước/slot`) trong bộ nhớ Flash NVS ESP32; ứng dụng Android Java điều khiển qua HTTP (`192.168.4.1:80`, RTT `34–44 ms`), nút `Đến nơi / Nâng hàng / Trả hàng`, chọn 3 mức lực bánh, `ESTOP` và tự dừng Failsafe `< 0,3 s` khi mất kết nối.
+- **Học và phát lại hành trình lưu Flash NVS (`Train Hybrid`) & App Android:** Lưu bền vững `3 Slot` (tối đa `50 bước/slot`) trong bộ nhớ Flash NVS ESP32; ứng dụng Android Java điều khiển qua HTTP (`192.168.4.1:80`, RTT `34–44 ms`), nút `Đến nơi / Nâng hàng / Trả hàng`, chọn 3 mức lực bánh, `ESTOP`, dừng chủ động `< 0,3 s` và Watchdog Failsafe tự ngắt toàn bộ xung PWM sau **`2 s`** khi mất sóng Wi-Fi đột ngột.
 
 ---
 
@@ -153,11 +153,12 @@ ESP32 phát Wi-Fi ở chế độ **SoftAP** độc lập:
 | Hạng mục kiểm nghiệm | Kết quả đo thực tế | Đánh giá |
 | :--- | :--- | :---: |
 | **Bám vạch PID 5 mắt (50 lượt)** | `10/10` đạt ở tốc độ `20%` và `35%` (thẳng `3 m` và cua `R ≥ 30 cm`); `9/10` ở tốc độ `50%` (tỉ lệ chung `98%`) | ✅ Đạt |
-| **Phát hiện & né vật cản (HC-SR04)** | Sai số đo `±0,5 – 0,8 cm` (`15–50 cm`); phát hiện & dừng tại `≤ 28 cm`, quét tìm hướng thông thoáng `> 28 cm` | ✅ Đạt |
-| **Cơ cấu nâng hạ (JGY-370 + BTS7960)** | **Nâng ổn định tải trọng `1,0 kg`** lên chiều cao `15 cm` trong `5,2 s` (hạ `4,4 s`), tự hãm giữ tải & khóa hành trình `KW11-N` | ✅ Đạt |
-| **Độ trễ Wi-Fi App Android (RTT)** | `28 – 56 ms` (trung bình `34 – 44 ms` trong bán kính `≤ 18 m`); mất kết nối tự dừng Failsafe `< 0,3 s` | ✅ Đạt |
-| **Thời gian chạy 2 bộ pin 3S tách nhánh** | `65 phút` chạy cơ bản không tải (`1,4 A`); `48 phút` vận hành hỗn hợp có tải `1,0 kg` (`1,9 A`), ESP32 không sụt áp | ✅ Đạt |
+| **Phát hiện & né vật cản (HC-SR04)** | `30/30` đạt (`100%`), sai số đo `±0,5 – 0,8 cm` (`15–50 cm`); dừng tại `≤ 28 cm`, quét `20°/160°` tìm hướng `> 28 cm` đi vòng cung né vật cản | ✅ Đạt |
+| **Cơ cấu nâng hạ (JGY-370 90 RPM + BTS7960)** | `30/30` chu kỳ đạt (`100%`), **nâng ổn định `1,0 kg`** lên `15 cm` (sai số `≤ ±0,2 cm`) trong **`15,0 s`** (hạ `14,0 s`), tự hãm giữ tải & khóa biên `KW11-N` | ✅ Đạt |
+| **Độ trễ Wi-Fi App Android (RTT)** | `28 – 56 ms` (trung bình `34 – 44 ms` trong bán kính `≤ 18 m`); dừng chủ động `< 0,3 s` và Watchdog mất sóng ngắt sau **`2 s`** | ✅ Đạt |
+| **Thời gian chạy 2 bộ pin 3S tách nhánh** | `65 phút` chạy cơ bản không tải (`1,4 A`); `48 phút` vận hành hỗn hợp có tải `1,0 kg` (`1,9 A`) — nằm gọn trong chỉ tiêu `45 – 75 phút` | ✅ Đạt |
 | **Train Hybrid lưu Flash NVS (3 Slot)** | `5/5` đạt ở mỗi kịch bản (14–22 bước), giữ nguyên dữ liệu sau khi tắt nguồn hoàn toàn `5 phút` | ✅ Đạt |
+| **Tổng hợp sai số thực nghiệm (Mục 4.2.7)** | `109/110` lượt đạt (`99,1%`); độ lệch tâm `±3,2–4,8 mm`, sai số cự ly `±0,55 cm`, sai số hành trình nâng `≤ ±0,2 cm` (chênh lệch không đáng kể) | ✅ Đạt |
 
 ---
 
@@ -198,10 +199,10 @@ agv-mecanum-forklift-esp32/
   pio run --target upload
   pio device monitor -b 115200
   ```
-- **Cách 2 — Arduino IDE:**
+- **Cách 2 — Arduino IDE (hỗ trợ cả ESP32 Core 2.x và Core 3.x / 4.x):**
   1. Mở tệp `firmware/arduino-ide/AGVForklift_ESP32/AGVForklift_ESP32.ino`.
-  2. Chọn bo mạch **ESP32 Dev Module** và đúng cổng `COM`.
-  3. Nhấn **Upload** để nạp firmware.
+  2. Chọn bo mạch **DOIT ESP32 DEVKIT V1** (hoặc **ESP32 Dev Module**) và đúng cổng `COM`.
+  3. Nhấn **Upload** (giữ nút **BOOT** vài giây khi hiện `Connecting...`) để nạp firmware.
 
 ### Cài đặt ứng dụng Android
 - **Cài nhanh từ APK:** Tải và cài đặt tệp [AGVForkliftController_V10.0_Hang.apk](releases/AGVForkliftController_V10.0_Hang.apk).
